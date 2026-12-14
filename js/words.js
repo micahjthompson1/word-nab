@@ -6,6 +6,7 @@ import { load, save } from './storage.js';
 const WORDS = 'words.v1';
 const REMOVED = 'removed.v1';
 const SONGS = 'songs.v1';
+const TRANSLATIONS_RESET = 'translations-reset.v2';
 const MAX_SONGS = 1000;
 
 /**
@@ -46,6 +47,12 @@ let songsDone = [];
   if (Array.isArray(stored)) words = stored.filter((w) => w && typeof w.key === 'string');
   const storedRemoved = load(REMOVED, []);
   if (Array.isArray(storedRemoved)) removed = new Set(storedRemoved);
+  // One time only: earlier versions could save the translation of a different
+  // lyric line under a word. Clear them all; "Translate line" fills them in again.
+  if (!load(TRANSLATIONS_RESET, false)) {
+    for (const word of words) word.english = '';
+    if (save(WORDS, words)) save(TRANSLATIONS_RESET, true);
+  }
 }
 
 function persist() {
