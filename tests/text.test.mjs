@@ -97,3 +97,16 @@ test('PKCE challenge matches the RFC 7636 example', async () => {
     'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
   );
 });
+
+test('MyMemory answers for a different sentence are not used as the translation', async () => {
+  const { pickMyMemoryMatch } = await import('../js/translate.js');
+  const line = "Et dans le bruit, je cours et j'ai peur";
+  const data = {
+    matches: [
+      { segment: 'Dans le bruit, je danse, danse, danse', translation: 'I wanna dance, dance, dance, dance, dance', match: 0.9 },
+      { segment: line, translation: "And in the noise, I run and I'm afraid", match: 0.85 },
+    ],
+  };
+  assert.equal(pickMyMemoryMatch(data, line), "And in the noise, I run and I'm afraid");
+  assert.equal(pickMyMemoryMatch({ matches: [data.matches[0]] }, line), null);
+});
