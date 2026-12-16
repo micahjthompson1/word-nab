@@ -20,7 +20,8 @@ const MAX_LENGTH = 450; // MyMemory rejects queries over 500 bytes
 const SETUP_WAIT_MS = 3000;
 const ON_DEVICE_WAIT_MS = 8000;
 
-const cache = createCache('translations.v1', 600);
+// v2: v1 may hold translations of the wrong line (see pickMyMemoryMatch).
+const cache = createCache('translations.v2', 600);
 // The browser's Translator for each target language: `translator` once it is
 // ready, `setup` the Promise started on first use.
 const onDevice = new Map();
@@ -101,16 +102,38 @@ async function translateWithMyMemory(text, native) {
   } catch {
     throw new Error('The translation service could not be reached. Try again in a moment.');
   }
-  const translated = data?.responseData?.translatedText ?? '';
-  if (data?.quotaFinished || Number(data?.responseStatus) === 429 || /MYMEMORY WARNING/i.test(translated)) {
+  const top = data?.responseData?.translatedText ?? '';
+  if (data?.quotaFinished || Number(data?.responseStatus) === 429 || /MYMEMORY WARNING/i.test(top)) {
     throw new TranslationQuotaError(
       "Today's free translations are used up. They reset tomorrow — or open the app in Chrome on a computer, which translates on the device with no limit.",
     );
   }
-  if (Number(data?.responseStatus) !== 200 || !translated) {
+  if (Number(data?.responseStatus) !== 200 || !top) {
     throw new Error('The translation service returned an error. Try again in a moment.');
   }
+  const translated = pickMyMemoryMatch(data, text);
+  if (!translated) {
+    throw new Error('No reliable translation was found for this line.');
+  }
   return decodeEntities(translated);
+}
+
+const letters = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+/**
+ * MyMemory is partly crowd-sourced: its top answer can be a stored translation
+ * of a *different* sentence that merely resembles the query (so "Et dans le
+ * bruit, je cours et j'ai peur" came back as "I wanna dance, dance, dance").
+ * Only an entry whose source text is this very line is trusted.
+ * @returns {string|null}
+ */
+export function pickMyMemoryMatch(data, text) {
+  const wanted = letters(text);
+  const candidates = (data?.matches ?? []).filter(
+    (entry) => entry?.translation && typeof entry.segment === 'string' && letters(entry.segment) === wanted,
+  );
+  candidates.sort((a, b) => Number(b.match) - Number(a.match));
+  return candidates[0]?.translation ?? null;
 }
 
 // MyMemory sometimes returns "l&#39;amour".
