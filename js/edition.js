@@ -1,15 +1,20 @@
 // Which version of the app a page is.
 //
-// There are two, sharing all of the code:
+// They share all of the code:
 //   fr — the original: French songs, meanings in English   (index.html)
+//   es — Spanish songs, meanings in English                (index.html too)
 //   en — for English learners: English songs, meanings in the learner's own
 //        language                                          (english/index.html)
-// A page picks its version with <html data-edition="…">. With nothing set
-// (and under `node --test`) it is the French one.
+// english/index.html picks its version with <html data-edition="en">. On the
+// main page the learner picks: "I'm learning" at the top. The choice is kept
+// in the browser; with none made (and under `node --test`) it is French.
 
 import { english } from './lang-en.js';
+import { spanishFunctions } from './functions-es.js';
 import { frenchFunctions } from './functions-fr.js';
+import { spanish } from './lang-es.js';
 import { french } from './lang-fr.js';
+import { PHRASES as SPANISH_PHRASES } from './phrases-es.js';
 import { PHRASES } from './phrases-fr.js';
 
 /**
@@ -19,6 +24,8 @@ import { PHRASES } from './phrases-fr.js';
  * @property {object} rules     that language's spelling rules (lang-*.js)
  * @property {string[]} natives languages the meanings can be shown in; the first is the default
  * @property {string} storagePrefix  keeps each version's saved words apart in the browser
+ * @property {string} sharedPrefix   where the Spotify sign-in and the found lyrics are kept: the same
+ *   for every version on one page, so changing language does not mean signing in again
  * @property {(native: string) => string} wordList  the word-list file, relative to the site root
  * @property {{ list: { id: string, name: string, hint: string }[], classify: Function }|null} functions
  *   sorts words into lists by what they do in a song (expressive, narrate, …); null where not offered
@@ -34,9 +41,21 @@ const EDITIONS = {
     rules: french,
     natives: ['en'],
     storagePrefix: 'wordnab.',
+    sharedPrefix: 'wordnab.',
     wordList: () => 'data/words.fr.json',
     functions: frenchFunctions,
     phrases: PHRASES,
+  },
+  es: {
+    id: 'es',
+    learn: 'es',
+    rules: spanish,
+    natives: ['en'],
+    storagePrefix: 'wordnab.es.',
+    sharedPrefix: 'wordnab.',
+    wordList: () => 'data/words.es.json',
+    functions: spanishFunctions,
+    phrases: SPANISH_PHRASES,
   },
   en: {
     id: 'en',
@@ -44,13 +63,44 @@ const EDITIONS = {
     rules: english,
     natives: ['es', 'zh', 'ru'],
     storagePrefix: 'wordnab.en.',
+    sharedPrefix: 'wordnab.en.',
     wordList: (native) => `data/words.en-${native}.json`,
     functions: null,
     phrases: null,
   },
 };
 
-export const EDITION = EDITIONS[globalThis.document?.documentElement.dataset.edition] ?? EDITIONS.fr;
+/** The versions offered under "I'm learning" on the main page. */
+export const CHOICES = ['fr', 'es'];
+const CHOICE_KEY = 'wordnab.learning';
+
+/**
+ * @param {string|undefined} fixed   the version the page is tied to, if any
+ * @param {string|null} chosen       what the learner picked earlier, if anything
+ */
+export function pickEdition(fixed, chosen) {
+  return EDITIONS[fixed] ?? (CHOICES.includes(chosen) ? EDITIONS[chosen] : EDITIONS.fr);
+}
+
+function storedChoice() {
+  try {
+    return globalThis.document ? localStorage.getItem(CHOICE_KEY) : null;
+  } catch {
+    return null;
+  }
+}
+
+export const EDITION = pickEdition(globalThis.document?.documentElement.dataset.edition, storedChoice());
+
+/** Learn another language on this page. The page has to be reloaded to show it. */
+export function chooseEdition(id) {
+  try {
+    localStorage.setItem(CHOICE_KEY, id);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * name    — the language in English, for the interface
@@ -62,7 +112,7 @@ export const EDITION = EDITIONS[globalThis.document?.documentElement.dataset.edi
 export const LANGUAGES = {
   en: { name: 'English', ownName: 'English', tag: 'en', speech: 'en-US', memory: 'en' },
   fr: { name: 'French', ownName: 'Français', tag: 'fr', speech: 'fr-FR', memory: 'fr' },
-  es: { name: 'Spanish', ownName: 'Español', tag: 'es', speech: 'es-ES', memory: 'es' },
+  es: { name: 'Spanish', ownName: 'Español', tag: 'es', speech: 'es-MX', memory: 'es' },
   zh: { name: 'Chinese', ownName: '中文', tag: 'zh-Hans', speech: 'zh-CN', memory: 'zh-CN' },
   ru: { name: 'Russian', ownName: 'Русский', tag: 'ru', speech: 'ru-RU', memory: 'ru' },
 };

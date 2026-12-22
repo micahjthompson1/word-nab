@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>wordNab</title>
-  <meta name="description" content="Pick up common French words from the songs you play on Spotify.">
+  <meta name="description" content="Pick up common French or Spanish words from the songs you play on Spotify.">
   <!-- Only this site's own files may run, and the page may only talk to the
        services it uses. Keeps the Spotify sign-in safe from injected scripts. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.scdn.co https://*.spotifycdn.com; connect-src 'self' https://accounts.spotify.com https://api.spotify.com https://lrclib.net https://api.lyrics.ovh https://api.mymemory.translated.net; base-uri 'none'; form-action 'none'">
@@ -18,17 +18,23 @@
       <img src="img/logo.png" alt="" width="48" height="48">
       <span>
         <span class="brand-name">wordNab</span>
-        <span class="brand-tagline">French words from the songs you play</span>
+        <span class="brand-tagline" data-learn="{language} words from the songs you play">French words from the songs you play</span>
       </span>
     </a>
-    <div class="account" id="account"></div>
+    <div class="topbar-side">
+      <label class="field">
+        <span>I’m learning</span>
+        <select id="learning"><option>French</option></select>
+      </label>
+      <div class="account" id="account"></div>
+    </div>
   </header>
 
   <main>
     <section class="panel" aria-labelledby="songs-heading">
       <div class="panel-head">
         <h2 id="songs-heading">Songs</h2>
-        <p class="panel-sub">Select the songs to learn from. French ones are selected for you. Press <strong>Lyrics</strong> to pick phrases.</p>
+        <p class="panel-sub">Select the songs to learn from. <span data-learn="{language}">French</span> ones are selected for you. Press <strong>Lyrics</strong> to pick phrases.</p>
       </div>
 
       <p class="status" id="songs-status" role="status"></p>
@@ -78,7 +84,7 @@
           <button class="button primary" id="flashcards-open" type="button" disabled>Flashcards</button>
           <button class="button" id="translate-all" type="button">Translate all lines</button>
           <button class="button" id="download-csv" type="button">Download CSV</button>
-          <button class="button" id="copy-phrases" type="button" title="Copy the phrases you picked by hand as lines for the built-in phrase list (js/phrases-fr.js). Shown only with ?dev in the address." hidden>Copy phrases for code</button>
+          <button class="button" id="copy-phrases" type="button" title="Copy the phrases you picked by hand as lines for the built-in phrase list (js/phrases-fr.js or js/phrases-es.js). Shown only with ?dev in the address." hidden>Copy phrases for code</button>
           <button class="button quiet" id="clear-words" type="button">Clear list</button>
         </div>
       </div>
@@ -106,11 +112,12 @@
       Your word list is saved in this browser only. Lyrics from
       <a href="https://lrclib.net" rel="noopener">LRCLIB</a> and
       <a href="https://lyrics.ovh" rel="noopener">lyrics.ovh</a>. Word list built from
-      <a href="https://www.lexique.org" rel="noopener">Lexique 3.83</a> and
-      <a href="https://www.wikdict.com" rel="noopener">WikDict</a> / Wiktionary (CC BY-SA).
+      <span data-only="fr"><a href="https://www.lexique.org" rel="noopener">Lexique 3.83</a> and
+      <a href="https://www.wikdict.com" rel="noopener">WikDict</a> / Wiktionary (CC BY-SA).</span><span data-only="es" hidden><a href="https://github.com/doozan/spanish_data" rel="noopener">spanish_data</a> (Wiktionary,
+      <a href="https://github.com/hermitdave/FrequencyWords" rel="noopener">FrequencyWords</a>; CC BY-SA).</span>
       Line translations run on your device where the browser supports it, otherwise by
       <a href="https://mymemory.translated.net" rel="noopener">MyMemory</a>.
-      Pronunciation uses a French voice built into your browser or device.
+      Pronunciation uses a <span data-learn="{language}">French</span> voice built into your browser or device.
     </p>
   </footer>
 
@@ -139,7 +146,7 @@
           <span>Cards</span>
           <select id="flash-style">
             <option value="mix">Mix (recommended)</option>
-            <option value="word">French word → meaning</option>
+            <option value="word" data-learn="{language} word → meaning">French word → meaning</option>
             <option value="gap">Fill the gap in the lyric</option>
           </select>
         </label>

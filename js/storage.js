@@ -5,30 +5,32 @@
 import { EDITION } from './edition.js';
 
 // Each version of the app keeps its own saved words ("wordnab." for the
-// French one, "wordnab.en." for the English one).
+// French one, "wordnab.es." and "wordnab.en." for the others). What does not
+// depend on the language is kept under SHARED instead.
 const PREFIX = EDITION.storagePrefix;
+export const SHARED = EDITION.sharedPrefix;
 
-export function load(name, fallback) {
+export function load(name, fallback, prefix = PREFIX) {
   try {
-    const raw = localStorage.getItem(PREFIX + name);
+    const raw = localStorage.getItem(prefix + name);
     return raw === null ? fallback : JSON.parse(raw);
   } catch {
     return fallback;
   }
 }
 
-export function save(name, value) {
+export function save(name, value, prefix = PREFIX) {
   try {
-    localStorage.setItem(PREFIX + name, JSON.stringify(value));
+    localStorage.setItem(prefix + name, JSON.stringify(value));
     return true;
   } catch {
     return false;
   }
 }
 
-export function remove(name) {
+export function remove(name, prefix = PREFIX) {
   try {
-    localStorage.removeItem(PREFIX + name);
+    localStorage.removeItem(prefix + name);
   } catch {
     // nothing to do
   }
@@ -38,8 +40,8 @@ export function remove(name) {
  * A capped key → value cache kept in localStorage. When it is full the
  * entries that were written longest ago are dropped.
  */
-export function createCache(name, maxEntries) {
-  let entries = load(name, {});
+export function createCache(name, maxEntries, prefix = PREFIX) {
+  let entries = load(name, {}, prefix);
   if (typeof entries !== 'object' || entries === null) entries = {};
 
   function persist() {
@@ -50,11 +52,11 @@ export function createCache(name, maxEntries) {
         .slice(0, keys.length - maxEntries)
         .forEach((key) => delete entries[key]);
     }
-    if (!save(name, entries)) {
+    if (!save(name, entries, prefix)) {
       // Storage is full: keep the newer half and try once more.
       const byAge = Object.keys(entries).sort((a, b) => entries[a].at - entries[b].at);
       byAge.slice(0, Math.ceil(byAge.length / 2)).forEach((key) => delete entries[key]);
-      save(name, entries);
+      save(name, entries, prefix);
     }
   }
 

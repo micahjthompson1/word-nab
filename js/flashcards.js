@@ -25,7 +25,7 @@ const PREFS = 'flashcards.v1';
 // A missed card comes back after this many others — long enough that it has
 // to be recalled rather than repeated.
 const REQUEUE_AFTER = 3;
-const GREETING = { fr: 'Bonjour', en: 'Hello' };
+const GREETING = { fr: 'Bonjour', es: 'Hola', en: 'Hello' };
 const RATINGS = [
   [AGAIN, 'Again'],
   [HARD, 'Hard'],
