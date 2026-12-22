@@ -8,14 +8,14 @@
 // Results are cached in the browser, so a song you replay all week is looked
 // up once.
 
-import { createCache } from './storage.js';
+import { SHARED, createCache } from './storage.js';
 
 const LRCLIB = 'https://lrclib.net/api';
 const LYRICS_OVH = 'https://api.lyrics.ovh/v1';
 const TIMEOUT_MS = 10_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const cache = createCache('lyrics.v1', 150);
+const cache = createCache('lyrics.v1', 150, SHARED);
 
 /**
  * @param {{ title: string, artist: string, album?: string, durationMs?: number }} track

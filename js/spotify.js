@@ -8,13 +8,12 @@
 // Docs: https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow
 
 import { CONFIG } from './config.js';
-import { EDITION } from './edition.js';
-import { load, remove, save } from './storage.js';
+import { SHARED, load, remove, save } from './storage.js';
 
 const AUTHORIZE_URL = 'https://accounts.spotify.com/authorize';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const API = 'https://api.spotify.com/v1';
-const PENDING_KEY = `${EDITION.storagePrefix}spotify.pending`; // sessionStorage: one login attempt
+const PENDING_KEY = `${SHARED}spotify.pending`; // sessionStorage: one login attempt
 const TOKENS = 'spotify.tokens'; // localStorage: stay signed in between visits
 
 /** Thrown when the user has to connect (again) before Spotify will answer. */
@@ -30,11 +29,11 @@ export function redirectUri() {
 }
 
 export function isConnected() {
-  return Boolean(load(TOKENS, null));
+  return Boolean(load(TOKENS, null, SHARED));
 }
 
 export function disconnect() {
-  remove(TOKENS);
+  remove(TOKENS, SHARED);
 }
 
 /** Send the user to Spotify to approve access. Does not return. */
@@ -116,8 +115,8 @@ async function apiGet(path, retried = false) {
   const response = await fetch(API + path, { headers: { Authorization: `Bearer ${token}` } });
   if (response.status === 401 && !retried) {
     // The token was revoked or expired early: force a refresh and try once more.
-    const tokens = load(TOKENS, null);
-    if (tokens) save(TOKENS, { ...tokens, expiresAt: 0 });
+    const tokens = load(TOKENS, null, SHARED);
+    if (tokens) save(TOKENS, { ...tokens, expiresAt: 0 }, SHARED);
     return apiGet(path, true);
   }
   if (response.status === 401) {
@@ -140,7 +139,7 @@ async function apiGet(path, retried = false) {
 }
 
 async function accessToken() {
-  const tokens = load(TOKENS, null);
+  const tokens = load(TOKENS, null, SHARED);
   if (!tokens) throw new SpotifyAuthError('Connect Spotify to see your recent songs.');
   if (Date.now() < tokens.expiresAt - 60_000) return tokens.accessToken;
   if (!tokens.refreshToken) {
@@ -178,7 +177,7 @@ async function requestTokens(fields) {
     refreshToken: data.refresh_token ?? fields.refresh_token ?? null,
     expiresAt: Date.now() + data.expires_in * 1000,
   };
-  save(TOKENS, tokens);
+  save(TOKENS, tokens, SHARED);
   return tokens;
 }
 

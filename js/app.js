@@ -4,7 +4,7 @@ import { CONFIG } from './config.js';
 import { toCsv } from './csv.js';
 import { loadDictionary } from './dictionary.js';
 import { h, markedLine, setStatus, speakButton } from './dom.js';
-import { EDITION, LANGUAGES, LEARNING } from './edition.js';
+import { CHOICES, EDITION, LANGUAGES, LEARNING, chooseEdition } from './edition.js';
 import * as flashcards from './flashcards.js';
 import { fetchLyrics, searchSongs } from './lyrics.js';
 import { catalogueLines, compileCatalogue, findPhrases, phraseKey, phraseText, tokens } from './phrases.js';
@@ -24,6 +24,7 @@ const SWIPE_DELETE_PX = 90;
 const $ = (id) => document.getElementById(id);
 const el = {
   account: $('account'),
+  learning: $('learning'), // only on the page that teaches several languages
   native: $('native'), // only on pages that offer a choice of language
   songsStatus: $('songs-status'),
   tracks: $('tracks'),
@@ -80,10 +81,10 @@ const state = {
   translatingAll: false,
 };
 
-// The built-in phrases, ready for matching (French version only).
+// The built-in phrases, ready for matching (French and Spanish).
 const CATALOGUE = EDITION.phrases ? compileCatalogue(EDITION.phrases, EDITION.rules) : null;
 
-// Names of the word lists by language function (French version only), by id.
+// Names of the word lists by language function (French and Spanish), by id.
 const LIST_NAMES = Object.fromEntries((EDITION.functions?.list ?? []).map((f) => [f.id, f.name]));
 
 start();
@@ -101,6 +102,7 @@ async function start() {
   if (el.kind) el.kind.value = state.prefs.kind;
   el.sort.value = state.prefs.sort;
   el.hide.value = String(state.prefs.hide);
+  renderLearning();
   renderNativePicker();
   bindEvents();
   flashcards.init({ deck: shownWords, native: () => state.prefs.native, onClose: renderWords });
@@ -134,10 +136,38 @@ function bindEvents() {
   el.clearWords.addEventListener('click', clearWords);
   el.words.addEventListener('click', onWordClick);
   el.flashcardsOpen.addEventListener('click', flashcards.open);
+  el.learning?.addEventListener('change', changeLearning);
   el.native?.addEventListener('change', () => changeNative(el.native.value));
   el.lists?.addEventListener('click', onListClick);
   document.addEventListener('click', onSpeakClick);
   enableSwipeToDelete(el.words);
+}
+
+// ---------------------------------------------------------------------------
+// The language being learned
+
+// The page is written for French. For another language, its name goes into
+// every element marked data-learn ("{language} words …"), and only the
+// credits for its own word list are shown.
+function renderLearning() {
+  if (!el.learning) return;
+  el.learning.replaceChildren(...CHOICES.map((code) => h('option', { value: code }, LANGUAGES[code].name)));
+  el.learning.value = EDITION.id;
+  for (const node of document.querySelectorAll('[data-learn]')) {
+    node.textContent = node.dataset.learn.replaceAll('{language}', LEARNING.name);
+  }
+  for (const node of document.querySelectorAll('[data-only]')) node.hidden = node.dataset.only !== EDITION.id;
+  $('pick-text').lang = LEARNING.tag;
+}
+
+// Each language has its own words, flashcards, rules and phrases, all set up
+// when the page loads, so changing it means loading the page again.
+function changeLearning() {
+  if (chooseEdition(el.learning.value)) window.location.reload();
+  else {
+    el.learning.value = EDITION.id;
+    setStatus(el.songsStatus, 'This browser is not letting the page save anything, so the language cannot be changed.', 'error');
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -501,7 +531,7 @@ function isShown(word) {
 }
 
 // ---------------------------------------------------------------------------
-// Phrases (French version only): built-in expressions found in the songs, and
+// Phrases (French and Spanish): built-in expressions found in the songs, and
 // stretches of a lyric the learner picks by hand.
 
 /**
@@ -746,7 +776,7 @@ async function translateMeaning(key, status = el.wordsStatus) {
 }
 
 // ---------------------------------------------------------------------------
-// Lists by language function (French version only): what a word does in a
+// Lists by language function (French and Spanish): what a word does in a
 // song — expresses a feeling, tells a story, describes, gives an order, or
 // keeps the conversation going. A word can be in several lists.
 
@@ -1053,7 +1083,7 @@ function newPickedPhrases() {
   return catalogueLines(wordList.allWords().filter((word) => word.kind === 'phrase' && word.picked), CATALOGUE);
 }
 
-// Copies the hand-picked phrases as lines to paste into phrases-fr.js, so they
+// Copies the hand-picked phrases as lines to paste into phrases-fr.js or phrases-es.js, so they
 // can be added to the built-in list for everyone. Downloads them as a file
 // where the browser does not allow copying.
 async function copyPhrasesForCode() {
@@ -1063,7 +1093,7 @@ async function copyPhrasesForCode() {
   const count = `${lines.length} ${lines.length === 1 ? 'phrase' : 'phrases'}`;
   try {
     await navigator.clipboard.writeText(text);
-    setStatus(el.wordsStatus, `Copied ${count}. Paste them into js/phrases-fr.js under the right heading.`);
+    setStatus(el.wordsStatus, `Copied ${count}. Paste them into js/phrases-${EDITION.learn}.js under the right heading.`);
   } catch {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
     const link = h('a', { href: url, download: 'new-phrases.txt' });
