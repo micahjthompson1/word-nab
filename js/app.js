@@ -81,7 +81,7 @@ const state = {
   translatingAll: false,
 };
 
-// The built-in phrases, ready for matching (French and Spanish).
+// The built-in phrases, ready for matching (French and Spanish; none for Korean yet).
 const CATALOGUE = EDITION.phrases ? compileCatalogue(EDITION.phrases, EDITION.rules) : null;
 
 // Names of the word lists by language function (French and Spanish), by id.
@@ -531,8 +531,8 @@ function isShown(word) {
 }
 
 // ---------------------------------------------------------------------------
-// Phrases (French and Spanish): built-in expressions found in the songs, and
-// stretches of a lyric the learner picks by hand.
+// Phrases (not in wordNab English): built-in expressions found in the songs
+// (French and Spanish), and stretches of a lyric the learner picks by hand.
 
 /**
  * A phrase ready to save.
@@ -576,7 +576,7 @@ function bindLyrics() {
   });
 }
 
-const LYRICS_HELP = 'Tap the first and the last word of a phrase to pick it. Underlined phrases are in the built-in list and are saved with the song’s words.';
+const LYRICS_HELP = `Tap the first and the last word of a phrase to pick it.${EDITION.phrases?.length ? ' Underlined phrases are in the built-in list and are saved with the song’s words.' : ''}`;
 const LINE_HELP = 'The whole line is picked. Save it as it is, or tap the first and the last word of a shorter phrase.';
 
 /**
@@ -682,6 +682,7 @@ async function suggestLists() {
     return;
   }
   pick.lists = new Set();
+  if (!EDITION.functions) return;
   const dictionary = await loadDictionary(state.prefs.native).catch(() => null);
   if (!dictionary || pick.line === -1 || pickedSpan().start !== start) return;
   for (const hit of wordsInLine(line, dictionary.has, EDITION.rules)) {
@@ -707,8 +708,9 @@ function renderPick() {
   const saved = wordList.hasWord(key);
   $('pick-text').textContent = text;
   $('pick-hint').textContent = pick.anchor !== -1 ? 'Tap another word in this line to make it a longer phrase.' : '';
+  $('pick-lists').hidden = !EDITION.functions;
   $('pick-lists').replaceChildren(
-    ...EDITION.functions.list.map((f) =>
+    ...(EDITION.functions?.list ?? []).map((f) =>
       h(
         'button',
         { class: `tag tag-${f.id} pick-list`, type: 'button', dataset: { list: f.id }, 'aria-pressed': String(pick.lists.has(f.id)) },
@@ -749,7 +751,7 @@ async function savePickedPhrase(event) {
   const { line, start, end } = pickedSpan();
   const meaningInput = $('pick-meaning');
   const typed = meaningInput.value.trim();
-  const functions = EDITION.functions.list.map((f) => f.id).filter((id) => pick.lists.has(id));
+  const functions = (EDITION.functions?.list ?? []).map((f) => f.id).filter((id) => pick.lists.has(id));
   const item = phraseItem(pick.entry ?? undefined, pick.track, line, start, end, dictionary, { meaning: typed, functions });
   wordList.unremove(item.key);
   wordList.addWords([item], Date.now());
@@ -816,7 +818,7 @@ function onListClick(event) {
 }
 
 function renderLists() {
-  if (!el.lists) return;
+  if (!el.lists || !EDITION.functions) return; // the page hides them at first
   const total = wordList.allWords().length;
   el.lists.hidden = total === 0;
   el.listHint.hidden = true;
