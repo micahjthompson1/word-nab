@@ -51,3 +51,43 @@ export const IGNORE = new Set(`
   하자 만날 가야 요 은 바 이놈 이면 신의 일로 이에 보기 듣기 죽기 제 고다 배다 메다 게다 게 가세 전하 자가 이라 이여 이야 나야 가라 하라 자라 오라 보라 만도 지요 마는 마나 사고파다 가지고 거라 거니 거나 이나 하고 라고 하게 하오 하지 하네 어라 야야 이거나 여지 가고 가로 나도 너도 나로 내로 이도 이기 저도 저로
   말이다 때로는 제가 내게 네게 누가 우리나라다 나대다 가시다 일어 되잖다 하 가
 `.trim().split(/\s+/));
+
+// ---- Ranking: how common a word is in everyday talk
+//
+// The counts come from film subtitles, many of them of foreign hospital, crime
+// and war series, so 환자 (patient) looks commoner than 배고프다 (hungry). The
+// two lists below correct that by hand.
+
+// Daily life: home, food, getting around, work and school, people, feelings,
+// phones. Moved up.
+export const EVERYDAY = `
+  밥 물 커피 차 술 맥주 소주 치킨 라면 김치 고기 빵 과일 사과 우유 계란 국 반찬 간식 과자 아이스크림 초콜릿 케이크 피자 음식 맛 맛있다 맛없다 맵다 달다 짜다 배고프다 배부르다 목마르다 먹다 마시다 아침 점심 저녁 식당 카페 메뉴 주문하다 요리하다 숟가락 젓가락 그릇 컵
+  집 방 부엌 화장실 침대 의자 책상 문 창문 냉장고 세탁기 에어컨 텔레비전 청소하다 청소 빨래 설거지 샤워하다 씻다 세수하다 이불 베개 쓰레기 자다 일어나다 쉬다 졸리다 피곤하다 잠 켜다 끄다
+  지하철 버스 택시 기차 비행기 자전거 자동차 역 정류장 공항 길 막히다 운전하다 타다 내리다 갈아타다 걷다 늦다 도착하다 출발하다
+  회사 학교 일 일하다 공부 공부하다 숙제 시험 수업 선생님 학생 대학교 도서관 출근 퇴근 출근하다 퇴근하다 월급 회의 바쁘다 아르바이트 졸업하다 방학 휴가 주말 평일 월요일 화요일 수요일 목요일 금요일 토요일 일요일 생일 약속
+  편의점 마트 시장 가게 은행 우체국 병원 약국 공원 영화관 백화점 사다 팔다 비싸다 싸다 돈 카드 현금 계산하다 가격 할인 선물 쇼핑 쇼핑하다
+  친구 가족 엄마 아빠 어머니 아버지 언니 오빠 누나 형 동생 할머니 할아버지 남자 여자 아이 아기 아저씨 아줌마 이웃 남자친구 여자친구
+  좋아하다 싫어하다 재미있다 재밌다 재미없다 심심하다 기쁘다 슬프다 화나다 짜증 짜증나다 귀찮다 부끄럽다 부럽다 답답하다 걱정하다 궁금하다 놀라다 웃다 울다 행복하다 외롭다 예쁘다 귀엽다 멋있다 잘생기다 착하다 시끄럽다 조용하다 편하다 불편하다 어렵다 쉽다 재미
+  날씨 덥다 춥다 따뜻하다 시원하다 흐리다 맑다 비 눈 바람 우산 봄 여름 가을 겨울 오늘 내일 어제 모레 지금 이따가 아까 요즘 매일 자주 가끔 항상 빨리 천천히
+  전화 전화하다 휴대폰 핸드폰 문자 사진 찍다 컴퓨터 인터넷 이메일 게임 음악 노래 영화 드라마 뉴스 책 읽다 운동 운동하다 축구 야구 여행 여행하다 산책 산책하다 놀다 만나다 기다리다 이야기하다 얘기하다 말하다 보내다
+  머리 얼굴 눈 코 입 귀 손 발 배 다리 팔 옷 신발 바지 치마 모자 안경 가방 양말 입다 신다 벗다 감기 약 아프다 열
+  크다 작다 많다 적다 길다 짧다 높다 낮다 무겁다 가볍다 새롭다 깨끗하다 더럽다 가깝다 멀다 빠르다 느리다 배우다 가르치다 쓰다 알다 모르다 생각하다 기억하다 잊어버리다 잃어버리다 찾다 빌리다 도와주다 시작하다 끝나다 열다 닫다 넣다 만들다 고치다 바꾸다
+  안녕하다 고맙다 감사하다 미안하다 죄송하다 괜찮다 반갑다 축하하다 진짜 정말 너무 완전 그냥 좀 별로 근데 당연하다 눈치 수다 스트레스 다이어트
+`.trim().split(/\s+/);
+
+// Spoken words and slang the dictionary lacks: [part of speech, meaning].
+export const SLANG = {
+  헐: ['interj', 'whoa, OMG (slang)'], 대박: ['interj', 'awesome, no way! (slang)'], 짱: ['noun', 'the best (slang)'], 걍: ['adv', 'just (slang for 그냥)'], 레알: ['adv', 'for real (slang)'], 쩔다: ['verb', 'to be amazing (slang)'], 꿀잼: ['noun', 'super fun (slang)'], 노잼: ['noun', 'no fun, boring (slang)'], 멘붕: ['noun', 'mental breakdown, being in shock (slang)'], 심쿵: ['noun', 'heart skipping a beat (slang)'],
+  썸: ['noun', 'thing going on between two people (not yet dating)'], 썸타다: ['verb', 'to have a thing with someone (not yet dating)'], 남친: ['noun', 'boyfriend (short for 남자친구)'], 여친: ['noun', 'girlfriend (short for 여자친구)'], 남자친구: ['noun', 'boyfriend'], 여자친구: ['noun', 'girlfriend'], 베프: ['noun', 'best friend (slang)'], 밀당: ['noun', 'playing hard to get, push and pull'], 애교: ['noun', 'acting cute'], 꼰대: ['noun', 'bossy older person (slang)'],
+  폰: ['noun', 'phone (short for 핸드폰)'], 카톡: ['noun', 'KakaoTalk, a message on it'], 톡: ['noun', 'chat message'], 셀카: ['noun', 'selfie'], 유튜브: ['noun', 'YouTube'], 인스타: ['noun', 'Instagram'], 알바: ['noun', 'part-time job (short for 아르바이트)'], 맛집: ['noun', 'really good restaurant'], 먹방: ['noun', 'eating show'], 치맥: ['noun', 'chicken and beer'], 불금: ['noun', 'Friday night out'], 월요병: ['noun', 'Monday blues'],
+  쌤: ['noun', 'teacher (short for 선생님)'], 생얼: ['noun', 'face without make-up'], 몸짱: ['noun', 'person in great shape (slang)'], 얼짱: ['noun', 'good-looking person (slang)'], 훈남: ['noun', 'good-looking, kind man (slang)'], 짜증나다: ['verb', 'to be annoyed, to be annoying'], 쿨하다: ['adj', 'to be cool, to be easy-going'], 핫하다: ['adj', 'to be hot, to be popular'], 땡기다: ['verb', 'to crave, to feel like (having)'], 삐지다: ['verb', 'to sulk'],
+};
+
+// Common on screen, not at the dinner table: hospitals, crime, war, courts,
+// monarchs. Moved down, but kept.
+export const SCREEN = `
+  환자 수술 수술실 종양 출혈 심장 뇌 신장 혈액 혈압 맥박 진단 증상 감염 이식 외과 내과 레지던트 인턴 전문의 마취 폐 간호사 의사 치료 치료하다 응급실 바이러스 백신 세포 유전자 호흡 부상 의료 암 사망 수술하다
+  경찰 형사 범인 범죄 범죄자 살인 살인자 살인범 살해 살해하다 시체 시신 증거 증인 용의자 목격자 피해자 희생자 감옥 교도소 체포 체포하다 사건 현장 수사 수사관 조사 조사하다 심문 탐정 요원 납치 납치하다 강도 마약 도둑 재판 법정 변호사 검사 판사 배심원 기소 고소 소송 자백 지문 흉기 총 총알 권총 폭탄 폭발 폭발하다 칼 무기 쏘다 발사 발사하다 죽이다 인질 협박 테러 테러리스트 암살
+  전쟁 군대 군인 병사 장군 대령 대위 중위 중사 소령 함장 함대 사령관 사령부 부대 기지 작전 임무 적군 전투 공격 공격하다 폭격 미사일 탱크 잠수함 정찰 병력 반란 정보국 국장 장관 대통령 정부 보안 요새 침투
+  왕 여왕 폐하 전하 왕국 왕좌 왕자 공주 기사 귀족 백작 공작 하인 노예 마법사 괴물 유령 악마 악령 저주 외계인 행성 우주선 영혼 신부 목사 보스 박사 당신 자네 맙소사 젠장 빌어먹을 망하다 닥치다 새끼
+`.trim().split(/\s+/);

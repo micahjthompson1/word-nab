@@ -5,8 +5,14 @@
 // be re-run if you want a different frequency cutoff; the generated file is
 // committed, so the app itself has no build step.
 //
-//   node tools/build-dictionary.mjs                 # cutoff 20 per million (default)
-//   node tools/build-dictionary.mjs --min-freq 10   # bigger list (~5,600 words)
+//   node tools/build-dictionary.mjs                 # cutoff 10 per million (default)
+//   node tools/build-dictionary.mjs --min-freq 20   # shorter list
+//   node tools/build-dictionary.mjs --keep-meanings # keep the meanings already in data/words.fr.json
+//                                                   # (WikDict changes between releases)
+//
+// Words are ranked by Lexique's film-subtitle frequencies alone. Its book
+// frequencies are left out: they bring in literary words (jadis, simple past)
+// that nobody says. They only help decide which meaning of a word comes first.
 //
 // Sources (downloaded once into tools/.cache/, which is git-ignored):
 //   Lexique 3.83  — word forms, lemmas and film/book frequencies (CC BY-SA 4.0)
@@ -18,7 +24,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LEMMA_OVERRIDES, WORD_OVERRIDES } from './overrides.mjs';
+import { IGNORE, LEMMA_OVERRIDES, SONG_WORDS, WORD_OVERRIDES } from './overrides.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCES = {
@@ -33,7 +39,7 @@ const SOURCES = {
 };
 
 const args = parseArgs(process.argv.slice(2));
-const MIN_FREQ = Number(args['min-freq'] ?? 20);
+const MIN_FREQ = Number(args['min-freq'] ?? 10);
 const OUT = resolve(args.out ?? join(ROOT, 'data', 'words.fr.json'));
 const CACHE = resolve(args.cache ?? join(ROOT, 'tools', '.cache'));
 
@@ -95,16 +101,19 @@ async function main() {
   const forms = readLexique(lexiquePath);
   const glossary = readWikdict(wikdictPath);
 
+  const songWords = new Set(SONG_WORDS);
   const common = [...forms.entries()]
-    .map(([word, e]) => ({ word, freq: (e.films + e.books) / 2, readings: e.readings }))
-    .filter((e) => e.freq >= MIN_FREQ && keepWord(e.word))
+    .map(([word, e]) => ({ word, freq: e.films, readings: e.readings }))
+    .filter((e) => (e.freq >= MIN_FREQ || songWords.has(e.word)) && keepWord(e.word) && !IGNORE.has(e.word))
     .sort((a, b) => b.freq - a.freq || a.word.localeCompare(b.word, 'fr'));
+
+  const known = args['keep-meanings'] ? JSON.parse(readFileSync(OUT, 'utf8')).words : {};
 
   const words = {};
   let rank = 0;
   const untranslated = [];
   for (const entry of common) {
-    let senses = pickReadings(entry.readings).map((r) => toSense(entry.word, r, glossary));
+    let senses = known[entry.word]?.slice(1) ?? pickReadings(entry.readings).map((r) => toSense(entry.word, r, glossary));
     if (WORD_OVERRIDES[entry.word] && senses.length) {
       // A hand-written meaning already covers every reading of the word.
       senses = [[senses[0][0], senses[0][1], WORD_OVERRIDES[entry.word], senses[0][3]]];
@@ -174,18 +183,16 @@ function readLexique(path) {
     if (c.length < 11) continue;
     const word = c[col.ortho].toLowerCase();
     const films = Number(c[col.freqfilms2]) || 0;
-    const books = Number(c[col.freqlivres]) || 0;
     const pos = LEXIQUE_POS[c[col.cgram]];
     let entry = forms.get(word);
-    if (!entry) forms.set(word, (entry = { films: 0, books: 0, readings: new Map() }));
+    if (!entry) forms.set(word, (entry = { films: 0, readings: new Map() }));
     entry.films += films;
-    entry.books += books;
     if (!pos) continue;
     // AUX and VER rows of the same verb are one reading.
     const key = `${c[col.lemme]}\t${pos}`;
     let reading = entry.readings.get(key);
     if (!reading) entry.readings.set(key, (reading = { lemma: c[col.lemme], pos, freq: 0, forms: new Map() }));
-    const freq = (films + books) / 2;
+    const freq = (films + (Number(c[col.freqlivres]) || 0)) / 2;
     reading.freq += freq;
     for (const [code, label] of VERB_FORMS) {
       if (c[col.infover].includes(code)) reading.forms.set(label, (reading.forms.get(label) ?? 0) + freq);

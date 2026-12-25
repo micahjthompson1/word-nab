@@ -111,3 +111,12 @@ test('every meaning is real English, and song words are there', () => {
   }
   for (const word of ['사랑', '이별', '눈물', '설레다', '그립다', '별빛', '첫눈', '운명', '영원히', '입술']) assert.ok(has(word), word);
 });
+
+test('daily life ranks above hospital and crime drama, and slang is included', () => {
+  const rank = (word) => words[word][0];
+  for (const [everyday, screen] of [['배고프다', '환자'], ['지하철', '수술'], ['편의점', '살인'], ['주말', '대통령'], ['밥', '경찰']]) {
+    assert.ok(rank(everyday) < rank(screen), `${everyday} before ${screen}`);
+  }
+  for (const word of ['나', '너', '하다', '있다', '것']) assert.ok(rank(word) <= 20, word);
+  for (const word of ['헐', '대박', '카톡', '남친', '알바']) assert.ok(has(word), word);
+});
