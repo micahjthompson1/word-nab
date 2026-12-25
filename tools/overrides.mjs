@@ -64,6 +64,21 @@ export const WORD_OVERRIDES = {
   yeux: 'eyes', vieil: 'old (before a vowel)', nouvel: 'new (before a vowel)',
   nouvelle: 'new (feminine); piece of news', bijoux: 'jewels, jewellery',
   clef: 'key', prof: 'teacher', événements: 'events', revolver: 'revolver',
+
+  // commonly said words whose first dictionary meaning misleads
+  voila: 'here is, there you go (= voilà)', tien: 'yours', portable: 'mobile phone; laptop', chou: 'cabbage; sweetie, cute', bosse: 'to work (informal); bump', fac: 'uni, college',
+  préviens: 'to warn, to let know', conduis: 'to drive', conduit: 'to drive, to lead', apprécie: 'to like, to appreciate', apprécier: 'to like, to appreciate', plaisante: 'to joke', dégagez: 'to clear off, to get out of the way',
+  pub: 'advert; pub', puce: 'flea; chip; sweetie (ma puce)', panne: 'breakdown (en panne = broken down)', mandat: 'warrant, mandate', arrange: 'to arrange, to fix; to suit', énerve: 'to annoy, to get on someone’s nerves', énerver: 'to annoy, to get on someone’s nerves',
+  piscine: 'swimming pool', partenaire: 'partner', tape: 'to hit, to type', lave: 'to wash; lava', technique: 'technique; technical', coupez: 'to cut', cap: 'cape; course (t’es pas cap = you wouldn’t dare)', sauce: 'sauce', crève: 'to die (informal); bad cold', bouffer: 'to eat (informal)', bouffe: 'food (informal)',
+  saloperie: 'filth, nasty thing (vulgar)', habits: 'clothes', navré: 'sorry', pigé: 'understood, got it (informal)', piges: 'to get it (informal)', congé: 'leave, day off', bourse: 'grant; stock exchange; purse', tuyau: 'pipe; tip (informal)', balance: 'scales; to throw, to snitch (informal)', balancé: 'to throw; to snitch (informal)',
+  came: 'dope, drugs (informal)', fonce: 'to go for it, to rush', légende: 'legend', piqué: 'to sting; to steal (informal)', piquer: 'to sting; to steal (informal)', pique: 'to sting; to steal (informal); spade', casier: 'locker; criminal record', loge: 'dressing room; to live (somewhere)', avocats: 'lawyer; avocado', grouille: 'to hurry up (se grouiller, informal)',
+  bourré: 'drunk (informal); packed', échec: 'failure', montez: 'to go up, to get in', monte: 'to go up, to get in', issue: 'way out', issus: 'coming from', volée: 'to steal; to fly', aile: 'wing', ailles: 'to go', détends: 'to relax', opérer: 'to operate', discute: 'to talk, to discuss', centrale: 'central; power station', commissariat: 'police station',
+  sou: 'penny, money', vaudrait: 'to be worth (il vaudrait mieux = it would be better)', urgences: 'emergency room; emergencies', pognon: 'cash, dough (informal)', adjoint: 'deputy, assistant', rigole: 'to laugh, to joke', rigoles: 'to laugh, to joke', rigoler: 'to laugh, to have a laugh', zut: 'damn, darn', galerie: 'gallery', ticket: 'ticket', tickets: 'tickets',
+  cran: 'guts, nerve; notch', dalle: 'slab (avoir la dalle = to be starving)', sagesse: 'wisdom', milliards: 'billions', foire: 'fair; to mess up', déconne: 'to mess around (informal, vulgar)', taré: 'crazy, nuts (informal)', sorcières: 'witches', trafic: 'traffic; trafficking', jalousie: 'jealousy', chienne: 'female dog; bitch', débrouille: 'to manage, to get by (se débrouiller)', débrouiller: 'to manage, to get by (se débrouiller)',
+  paris: 'Paris; bets', parait: 'it seems (= paraît)', sympathique: 'nice, friendly', fichez: 'not to care; to clear off (se ficher)', coucou: 'hey there, hi; cuckoo', nègre: 'offensive slur for a Black person', pédé: 'offensive slur for a gay man', crevé: 'exhausted (informal); burst', casque: 'helmet; headphones', machin: 'thingy, thing', sure: 'sure (= sûre)', chaussure: 'shoe', frites: 'chips, French fries', vaisselle: 'dishes', magicien: 'magician',
+  boite: 'box; nightclub (= boîte)', marks: 'marks', fuis: 'to run away', fui: 'to run away', chiottes: 'toilet (vulgar)', fillette: 'little girl', juges: 'judges; to judge', pull: 'jumper, sweater', étude: 'study', collège: 'secondary school, middle school', demoiselle: 'young lady, Miss', vedette: 'star, celebrity', baraque: 'house, shack (informal)', pétrin: 'mess, trouble (informal)', gai: 'cheerful, merry', effrayant: 'frightening', batterie: 'drums; battery', guéri: 'to heal, to cure',
+  comble: 'height, peak (the last straw)', nage: 'to swim', activités: 'activities', ciné: 'cinema (informal)', brise: 'to break; breeze', médicaments: 'medicine', bêtises: 'silly things, nonsense', cinglé: 'crazy, nuts', coincé: 'stuck; uptight', ravie: 'delighted', manques: 'to be missed (tu me manques = I miss you)', emporte: 'to take away', serrer: 'to hold tight, to squeeze', entraîner: 'to train; to drag along', entraîne: 'to train; to drag along', mêle: 'to mix (mêle-toi de tes affaires = mind your own business)', sensass: 'great', putes: 'whore (vulgar)', bol: 'bowl; luck (informal)', vire: 'to fire, to kick out', virer: 'to fire, to kick out', viré: 'to be fired, to be kicked out',
+  fumier: 'bastard (insult); manure', salopard: 'bastard (vulgar)', ordure: 'bastard (insult); rubbish', ordures: 'rubbish; bastards (insult)', homicide: 'homicide, murder', héroïne: 'heroine; heroin', refait: 'to do again', caches: 'to hide', remise: 'to put back; discount', attraper: 'to catch', amener: 'to bring', amenez: 'to bring', retire: 'to take off, to withdraw', tremble: 'to tremble, to shake', reverra: 'to see again', revois: 'to see again', revu: 'to see again',
 };
 
 // Keyed by "lemma/class". Applies to every form of that lemma, so one line
@@ -108,3 +123,16 @@ export const LEMMA_OVERRIDES = {
   'entendu/adj': 'heard, understood; agreed',
   'désolé/adj': 'sorry',
 };
+
+// Words that songs use far more than film dialogue does: included however rare
+// in the source.
+export const SONG_WORDS = `
+  ombres ombre lueur lueurs soie velours lointain lointaine regards gouttes goutte horizon balcon instants brume silencieux silhouette murmure murmures murmurer rideaux jardins toits seuil rive branches paupières élan soupir soupirs
+  ivresse caresse caresses caresser frisson frissons frissonner mélancolie nostalgie chagrin chagrins crépuscule aurore refrain refrains mélodie accordéon rivage rivages azur tendrement éphémère infini infinie enlacer enlacés étreinte
+  étoile étoiles lune printemps automne hiver orage orages nuages brouillard rosée pétale pétales parfums errer naufrage tourbillon vertige serments adieux insomnie solitaire solitude trottoir trottoirs terrasse inquiétude
+  quarante mars plafond toilette jaunes grise humide épais armoire tables énormes ouvrait dormait montait tombait tournait restait
+  éclat boulevard immobile vitres plume décor novembre indifférence gestes laissait phrases creux soupire
+`.trim().split(/\s+/);
+
+// Not words worth learning: letters, names, foreign words, noise in the source.
+export const IGNORE = new Set('re are do go nan ha führer maria rex lires baby lady piper vid ut'.split(' '));

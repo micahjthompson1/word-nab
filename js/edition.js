@@ -3,6 +3,7 @@
 // They share all of the code:
 //   fr — the original: French songs, meanings in English   (index.html)
 //   es — Spanish songs, meanings in English                (index.html too)
+//   ko — Korean songs, meanings in English                 (index.html too)
 //   en — for English learners: English songs, meanings in the learner's own
 //        language                                          (english/index.html)
 // english/index.html picks its version with <html data-edition="en">. On the
@@ -14,6 +15,7 @@ import { spanishFunctions } from './functions-es.js';
 import { frenchFunctions } from './functions-fr.js';
 import { spanish } from './lang-es.js';
 import { french } from './lang-fr.js';
+import { korean } from './lang-ko.js';
 import { PHRASES as SPANISH_PHRASES } from './phrases-es.js';
 import { PHRASES } from './phrases-fr.js';
 
@@ -30,7 +32,7 @@ import { PHRASES } from './phrases-fr.js';
  * @property {{ list: { id: string, name: string, hint: string }[], classify: Function }|null} functions
  *   sorts words into lists by what they do in a song (expressive, narrate, …); null where not offered
  * @property {object[]|null} phrases  built-in phrases found in songs (phrases-fr.js); null where
- *   phrases are not offered
+ *   phrases are not offered. An empty list means phrases are only picked by hand
  */
 
 /** @type {Record<string, Edition>} */
@@ -57,6 +59,17 @@ const EDITIONS = {
     functions: spanishFunctions,
     phrases: SPANISH_PHRASES,
   },
+  ko: {
+    id: 'ko',
+    learn: 'ko',
+    rules: korean,
+    natives: ['en'],
+    storagePrefix: 'wordnab.ko.',
+    sharedPrefix: 'wordnab.',
+    wordList: () => 'data/words.ko.json',
+    functions: null,
+    phrases: [],
+  },
   en: {
     id: 'en',
     learn: 'en',
@@ -71,7 +84,7 @@ const EDITIONS = {
 };
 
 /** The versions offered under "I'm learning" on the main page. */
-export const CHOICES = ['fr', 'es'];
+export const CHOICES = ['fr', 'es', 'ko'];
 const CHOICE_KEY = 'wordnab.learning';
 
 /**
@@ -113,6 +126,7 @@ export const LANGUAGES = {
   en: { name: 'English', ownName: 'English', tag: 'en', speech: 'en-US', memory: 'en' },
   fr: { name: 'French', ownName: 'Français', tag: 'fr', speech: 'fr-FR', memory: 'fr' },
   es: { name: 'Spanish', ownName: 'Español', tag: 'es', speech: 'es-MX', memory: 'es' },
+  ko: { name: 'Korean', ownName: '한국어', tag: 'ko', speech: 'ko-KR', memory: 'ko' },
   zh: { name: 'Chinese', ownName: '中文', tag: 'zh-Hans', speech: 'zh-CN', memory: 'zh-CN' },
   ru: { name: 'Russian', ownName: 'Русский', tag: 'ru', speech: 'ru-RU', memory: 'ru' },
 };

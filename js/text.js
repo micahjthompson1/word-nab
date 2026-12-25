@@ -118,7 +118,7 @@ const COMMON_WORDS = {
 };
 
 export const LANGUAGE_NAMES = {
-  fr: 'French', en: 'English', es: 'Spanish', pt: 'Portuguese', it: 'Italian', de: 'German',
+  fr: 'French', en: 'English', es: 'Spanish', pt: 'Portuguese', it: 'Italian', de: 'German', ko: 'Korean',
 };
 
 // Keep only the words that appear in a single language's list.
@@ -132,8 +132,13 @@ const MARKERS = (() => {
   return new Map([...owners].filter(([, language]) => language));
 })();
 
+// Korean needs no word list: nothing else is written in its alphabet.
+const HANGUL = /[가-힣]+/g;
+
 function countMarkers(text) {
   const counts = {};
+  const korean = text.match(HANGUL)?.length;
+  if (korean) counts.ko = korean;
   for (const [word] of fold(text).matchAll(/\p{L}+/gu)) {
     const language = MARKERS.get(word);
     if (language) counts[language] = (counts[language] ?? 0) + 1;
