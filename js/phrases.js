@@ -109,6 +109,21 @@ export function phraseAround(word, catalogue, rules) {
 }
 
 /**
+ * For extractWords: is this use of a word swallowed by an idiom? "beau" is, in
+ * "j'ai beau", so there only the phrase is saved. Which words are is set by
+ * `absorbs` in the list; in "je t'aime" every word keeps its meaning.
+ * @param {ReturnType<typeof compileCatalogue>} catalogue
+ * @returns {(hit: { key: string, start: number, end: number }, line: string) => boolean}
+ */
+export function absorbedBy(catalogue, rules) {
+  return (word, line) =>
+    hitsInLine(line, catalogue, rules).some(
+      (hit) =>
+        hit.start <= word.start && hit.end >= word.end && catalogue.byKey.get(hit.key).absorbs?.includes(word.key),
+    );
+}
+
+/**
  * How a phrase is written in the list: as sung, in lower case, without the
  * punctuation around it.
  */

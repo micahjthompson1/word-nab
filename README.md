@@ -259,6 +259,9 @@ pick yourself):
   add a line there to add a phrase. Matching ignores capitals, punctuation,
   hyphens and elisions, so *Tu m'manques* and *tu me manques* are the same;
   other spellings (feminine forms, dropped *ne*) are listed as `forms`.
+  In idioms where a word loses its usual meaning (`absorbs` in the list), only
+  the phrase is saved: *j'ai beau trimer* gives *j'ai beau*, not *beau*. The
+  word is still picked up wherever a song uses it normally.
   Spanish has its own list of about 80 in [`js/phrases-es.js`](js/phrases-es.js).
 - **Picked by hand.** Press **Lyrics** next to a song, then tap the first and
   last word of a phrase. The lists it belongs to are suggested from its words

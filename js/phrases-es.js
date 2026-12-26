@@ -7,8 +7,8 @@ export const PHRASES = [
   // ---- Expressive: feelings
   { phrase: 'te quiero', meaning: 'I love you', literally: 'I want you', lists: ['expressive'] },
   { phrase: 'te amo', meaning: 'I love you (deeply)', lists: ['expressive'] },
-  { phrase: 'te extraño', meaning: 'I miss you', lists: ['expressive'] },
-  { phrase: 'te echo de menos', meaning: 'I miss you (Spain)', lists: ['expressive'] },
+  { phrase: 'te extraño', meaning: 'I miss you', lists: ['expressive'], absorbs: ['extraño'] },
+  { phrase: 'te echo de menos', meaning: 'I miss you (Spain)', lists: ['expressive'], absorbs: ['echo', 'menos'] },
   { phrase: 'me haces falta', meaning: 'I need you, I miss you', literally: 'you make lack to me', lists: ['expressive'] },
   { phrase: 'me gustas', meaning: 'I like you', literally: 'you are pleasing to me', lists: ['expressive'], forms: ['me gustas tú'] },
   { phrase: 'me gusta', meaning: 'I like it', literally: 'it pleases me', lists: ['expressive'] },
@@ -26,7 +26,7 @@ export const PHRASES = [
   { phrase: 'corazón partido', meaning: 'broken heart', lists: ['expressive', 'describe'], forms: ['corazón partío', 'corazón roto'] },
   { phrase: 'qué pena', meaning: 'what a shame', lists: ['expressive', 'phatic'], forms: ['qué lástima'] },
   { phrase: 'dios mío', meaning: 'my God', lists: ['expressive', 'phatic'], forms: ['ay dios mío'] },
-  { phrase: 'me da igual', meaning: "I don't care", literally: 'it gives me equal', lists: ['expressive'] },
+  { phrase: 'me da igual', meaning: "I don't care", literally: 'it gives me equal', lists: ['expressive'], absorbs: ['da', 'igual'] },
   { phrase: 'no me importa', meaning: "I don't mind, I don't care", lists: ['expressive'] },
 
   // ---- Narrate: telling a story
@@ -42,10 +42,10 @@ export const PHRASES = [
   { phrase: 'otra vez', meaning: 'again', literally: 'another time', lists: ['narrate'] },
   { phrase: 'cada vez más', meaning: 'more and more', lists: ['narrate'] },
   { phrase: 'ya no', meaning: 'not any more', literally: 'already not', lists: ['narrate'] },
-  { phrase: 'acabo de', meaning: 'I have just (done something)', literally: 'I finish of', lists: ['narrate'] },
+  { phrase: 'acabo de', meaning: 'I have just (done something)', literally: 'I finish of', lists: ['narrate'], absorbs: ['acabo'] },
   { phrase: 'para siempre', meaning: 'forever', lists: ['narrate', 'expressive'] },
   { phrase: 'me acuerdo de', meaning: 'I remember', lists: ['narrate', 'expressive'] },
-  { phrase: 'me di cuenta', meaning: 'I realised', lists: ['narrate'], forms: ['me doy cuenta'] },
+  { phrase: 'me di cuenta', meaning: 'I realised', lists: ['narrate'], forms: ['me doy cuenta'], absorbs: ['di', 'doy', 'cuenta'] },
   { phrase: 'te fuiste', meaning: 'you left', lists: ['narrate'] },
   { phrase: 'me dijiste', meaning: 'you told me', lists: ['narrate'] },
 
@@ -84,11 +84,11 @@ export const PHRASES = [
   { phrase: 'hasta mañana', meaning: 'see you tomorrow', lists: ['phatic'] },
   { phrase: 'por favor', meaning: 'please', lists: ['phatic'] },
   { phrase: 'de nada', meaning: "you're welcome", literally: 'of nothing', lists: ['phatic'] },
-  { phrase: 'por supuesto', meaning: 'of course', lists: ['phatic'], forms: ['claro que sí'] },
+  { phrase: 'por supuesto', meaning: 'of course', lists: ['phatic'], forms: ['claro que sí'], absorbs: ['supuesto'] },
   { phrase: 'está bien', meaning: "it's fine, OK", lists: ['phatic'] },
   { phrase: 'de verdad', meaning: 'really', literally: 'of truth', lists: ['phatic'], forms: ['de veras'] },
   { phrase: 'así es la vida', meaning: "that's life", lists: ['phatic', 'expressive'] },
   { phrase: 'no sé', meaning: "I don't know", lists: ['phatic'], forms: ['yo no sé'] },
-  { phrase: 'tal vez', meaning: 'maybe', literally: 'such time', lists: ['phatic'] },
-  { phrase: 'o sea', meaning: 'I mean, that is', lists: ['phatic'] },
+  { phrase: 'tal vez', meaning: 'maybe', literally: 'such time', lists: ['phatic'], absorbs: ['tal', 'vez'] },
+  { phrase: 'o sea', meaning: 'I mean, that is', lists: ['phatic'], absorbs: ['sea'] },
 ];

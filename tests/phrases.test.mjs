@@ -3,8 +3,11 @@ import { test } from 'node:test';
 
 import { cardFace, checkAnswer, gapSegments } from '../js/deck.js';
 import { french } from '../js/lang-fr.js';
-import { catalogueLines, compileCatalogue, findPhrases, phraseAround, phraseKey, phraseText } from '../js/phrases.js';
+import { absorbedBy, catalogueLines, compileCatalogue, findPhrases, phraseAround, phraseKey, phraseText } from '../js/phrases.js';
+import { PHRASES as SPANISH_PHRASES } from '../js/phrases-es.js';
 import { PHRASES } from '../js/phrases-fr.js';
+import { spanish } from '../js/lang-es.js';
+import { extractWords } from '../js/text.js';
 import { FUNCTIONS } from '../js/functions-fr.js';
 
 const catalogue = compileCatalogue(PHRASES, french);
@@ -124,4 +127,40 @@ test('"avoir beau" is found whoever it is about', () => {
     assert.equal(found(line)[0]?.key, key, line);
   }
   assert.deepEqual(found('Il a un beau sourire'), []);
+});
+
+const WORDS = new Set(['je', 'te', 'ai', 'as', 'a', 'il', 'beau', 'trimer', 'coup', 'aime', 'un', 'garçon']);
+const wordsOf = (lyrics) =>
+  extractWords(lyrics, (key) => WORDS.has(key), french, undefined, absorbedBy(catalogue, french));
+const keysOf = (lyrics) => wordsOf(lyrics).map((word) => word.key);
+
+test('a word whose meaning is lost in an idiom is not picked up from it', () => {
+  assert.deepEqual(keysOf("J'ai beau trimer"), ['je', 'ai', 'trimer']);
+  assert.ok(!keysOf("T'as beau trimer").includes('beau'));
+  assert.ok(!keysOf('Tout à coup').includes('coup'));
+});
+
+test('the same word used normally elsewhere in the song is still picked up, with that line', () => {
+  const beau = wordsOf("J'ai beau trimer\nUn beau garçon").find((word) => word.key === 'beau');
+  assert.equal(beau.line, 'Un beau garçon');
+  assert.equal(beau.count, 1);
+});
+
+test('words that keep their meaning in a phrase are still picked up', () => {
+  assert.ok(keysOf("Je t'aime").includes('aime'));
+});
+
+test('Spanish idioms absorb their words too', () => {
+  const skip = absorbedBy(compileCatalogue(SPANISH_PHRASES, spanish), spanish);
+  const found = extractWords('Tal vez mañana', (key) => ['tal', 'vez', 'mañana'].includes(key), spanish, undefined, skip);
+  assert.deepEqual(found.map((word) => word.key), ['mañana']);
+});
+
+test('every absorbed word is part of its phrase', () => {
+  for (const [list, rules] of [[PHRASES, french], [SPANISH_PHRASES, spanish]]) {
+    for (const { phrase, forms = [], absorbs = [] } of list) {
+      const words = [phrase, ...forms].flatMap((form) => phraseKey(form, rules).slice(2).split(' '));
+      for (const word of absorbs) assert.ok(words.includes(word), `${word} is not in ${phrase}`);
+    }
+  }
 });

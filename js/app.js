@@ -7,7 +7,7 @@ import { h, markedLine, setStatus, speakButton } from './dom.js';
 import { CHOICES, EDITION, LANGUAGES, LEARNING, chooseEdition } from './edition.js';
 import * as flashcards from './flashcards.js';
 import { fetchLyrics, searchSongs } from './lyrics.js';
-import { catalogueLines, compileCatalogue, findPhrases, phraseKey, phraseText, tokens } from './phrases.js';
+import { absorbedBy, catalogueLines, compileCatalogue, findPhrases, phraseKey, phraseText, tokens } from './phrases.js';
 import * as speech from './speech.js';
 import * as spotify from './spotify.js';
 import { load, save } from './storage.js';
@@ -83,6 +83,8 @@ const state = {
 
 // The built-in phrases, ready for matching (French and Spanish; none for Korean yet).
 const CATALOGUE = EDITION.phrases ? compileCatalogue(EDITION.phrases, EDITION.rules) : null;
+// Words that only mean something as part of an idiom there are not saved on their own.
+const ABSORBED = CATALOGUE ? absorbedBy(CATALOGUE, EDITION.rules) : undefined;
 
 // Names of the word lists by language function (French and Spanish), by id.
 const LIST_NAMES = Object.fromEntries((EDITION.functions?.list ?? []).map((f) => [f.id, f.name]));
@@ -467,7 +469,7 @@ async function addSelectedWords() {
         now,
       );
     }
-    const found = extractWords(track.lyrics.text, dictionary.has, EDITION.rules, tagger(dictionary));
+    const found = extractWords(track.lyrics.text, dictionary.has, EDITION.rules, tagger(dictionary), ABSORBED);
     added += wordList.addWords(
       found.map((hit) => {
         const info = dictionary.get(hit.key);

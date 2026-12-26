@@ -9,6 +9,8 @@
 //   lists     — the language functions it belongs to (see functions-fr.js)
 //   literally — optional word-for-word reading, when that helps
 //   forms     — optional other ways it is sung: feminine, informal, without "ne"
+//   absorbs   — optional words whose usual meaning is wrong here ("beau" in
+//               "j'ai beau"): they are not saved from this phrase as words
 //
 // Matching ignores capitals, punctuation, hyphens and elisions ("m'" = "me"),
 // so those need no extra forms. To add a phrase, add a line here.
@@ -38,13 +40,14 @@ export const PHRASES = [
   { phrase: 'mon amour', meaning: 'my love', lists: ['expressive', 'phatic'] },
   { phrase: 'mon cœur', meaning: 'my darling', literally: 'my heart', lists: ['expressive', 'phatic'] },
   { phrase: 'ma chérie', meaning: 'my darling', lists: ['expressive', 'phatic'], forms: ['mon chéri'] },
-  { phrase: 'coup de foudre', meaning: 'love at first sight', literally: 'lightning strike', lists: ['expressive'] },
+  { phrase: 'coup de foudre', meaning: 'love at first sight', literally: 'lightning strike', lists: ['expressive'], absorbs: ['coup', 'foudre'] },
   { phrase: 'le cœur brisé', meaning: 'a broken heart', lists: ['expressive', 'describe'] },
   { phrase: 'à la folie', meaning: 'madly', lists: ['expressive'] },
   { phrase: 'la vie en rose', meaning: 'life through rose-tinted glasses', literally: 'life in pink', lists: ['expressive', 'describe'] },
   { phrase: 'mon dieu', meaning: 'my God', lists: ['expressive', 'phatic'] },
   {
     phrase: "j'ai beau", // + verb: "j'ai beau crier", "however hard I shout"
+    absorbs: ['beau'],
     meaning: 'no matter how much, however hard',
     literally: 'I have beautiful',
     lists: ['expressive'],
@@ -62,8 +65,8 @@ export const PHRASES = [
   { phrase: 'un beau jour', meaning: 'one fine day', lists: ['narrate'] },
   { phrase: 'ce jour-là', meaning: 'that day', lists: ['narrate'] },
   { phrase: 'à ce moment-là', meaning: 'at that moment', lists: ['narrate'] },
-  { phrase: 'tout à coup', meaning: 'suddenly', lists: ['narrate'] },
-  { phrase: "tout d'un coup", meaning: 'all of a sudden', lists: ['narrate'] },
+  { phrase: 'tout à coup', meaning: 'suddenly', lists: ['narrate'], absorbs: ['coup'] },
+  { phrase: "tout d'un coup", meaning: 'all of a sudden', lists: ['narrate'], absorbs: ['coup'] },
   { phrase: 'au début', meaning: 'at the beginning', lists: ['narrate'] },
   { phrase: 'à la fin', meaning: 'in the end', lists: ['narrate'] },
   { phrase: 'et puis', meaning: 'and then', lists: ['narrate'] },
@@ -130,21 +133,21 @@ export const PHRASES = [
   { phrase: 'allons-y', meaning: "let's go", lists: ['directive'] },
   { phrase: 'vas-y', meaning: 'go on, go for it', lists: ['directive', 'phatic'] },
   { phrase: 'fais attention', meaning: 'be careful', literally: 'make attention', lists: ['directive'] },
-  { phrase: 'tiens bon', meaning: 'hold on', lists: ['directive'] },
+  { phrase: 'tiens bon', meaning: 'hold on', lists: ['directive'], absorbs: ['bon'] },
 
   // ---- Phatic: greetings and conversation
   { phrase: 'ça va', meaning: "how's it going? / I'm fine", lists: ['phatic'] },
   { phrase: 'comment ça va', meaning: 'how are you?', lists: ['phatic'] },
-  { phrase: 'ah bon', meaning: 'really?', lists: ['phatic'] },
+  { phrase: 'ah bon', meaning: 'really?', lists: ['phatic'], absorbs: ['bon'] },
   { phrase: 'au revoir', meaning: 'goodbye', lists: ['phatic'] },
   { phrase: 'à bientôt', meaning: 'see you soon', lists: ['phatic'] },
   { phrase: 'à demain', meaning: 'see you tomorrow', lists: ['phatic'] },
-  { phrase: 'à plus', meaning: 'see you later', lists: ['phatic'] },
+  { phrase: 'à plus', meaning: 'see you later', lists: ['phatic'], absorbs: ['plus'] },
   { phrase: 'bonne nuit', meaning: 'good night', lists: ['phatic'] },
   { phrase: 'bonne chance', meaning: 'good luck', lists: ['phatic'] },
   { phrase: 'merci beaucoup', meaning: 'thank you very much', lists: ['phatic'] },
   { phrase: "s'il te plaît", meaning: 'please', literally: 'if it pleases you', lists: ['phatic'], forms: ["s'il vous plaît"] },
-  { phrase: "je t'en prie", meaning: "you're welcome; please", lists: ['phatic'] },
+  { phrase: "je t'en prie", meaning: "you're welcome; please", lists: ['phatic'], absorbs: ['prie'] },
   { phrase: "d'accord", meaning: 'OK, agreed', lists: ['phatic'] },
   { phrase: 'bien sûr', meaning: 'of course', lists: ['phatic'] },
   { phrase: 'pas de problème', meaning: 'no problem', lists: ['phatic'] },
@@ -157,7 +160,7 @@ export const PHRASES = [
   { phrase: 'et alors', meaning: 'so what?', lists: ['phatic'] },
   { phrase: 'allez viens', meaning: 'come on', lists: ['phatic', 'directive'] },
   { phrase: 'on y va', meaning: "let's go, here we go", lists: ['phatic'] },
-  { phrase: 'eh bien', meaning: 'well', lists: ['phatic'] },
+  { phrase: 'eh bien', meaning: 'well', lists: ['phatic'], absorbs: ['bien'] },
   { phrase: 'mais oui', meaning: 'of course, yes indeed', lists: ['phatic'] },
   { phrase: 'mais non', meaning: 'of course not, no way', lists: ['phatic'] },
   { phrase: 'tu sais', meaning: 'you know', lists: ['phatic'] },

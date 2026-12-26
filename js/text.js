@@ -58,14 +58,17 @@ export function wordsInLine(line, has, rules = french) {
  *   Every use is judged and the results are pooled in `tags`; the line kept as
  *   the example is the first one that shows the most of them, so "viens" is
  *   shown in "Viens avec moi" rather than in an earlier "Tu viens ?".
+ * @param {(hit: { key: string, start: number, end: number }, line: string) => boolean} [skip]
+ *   optional: true for a use of a word that does not count (see absorbedBy in phrases.js)
  * @returns {{ key: string, display: string, line: string, start: number, end: number, count: number, tags: string[] }[]}
  *   in order of first appearance
  */
-export function extractWords(lyrics, has, rules = french, tag = () => []) {
+export function extractWords(lyrics, has, rules = french, tag = () => [], skip = () => false) {
   const words = new Map();
   for (const line of cleanLines(lyrics)) {
     if (looksForeign(line, rules.code)) continue;
     for (const hit of wordsInLine(line, has, rules)) {
+      if (skip(hit, line)) continue;
       const tags = tag(hit, line);
       const occurrence = {
         // What the learner should memorise: the full word for an elision or
