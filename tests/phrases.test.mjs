@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { cardFace, checkAnswer, gapSegments } from '../js/deck.js';
 import { french } from '../js/lang-fr.js';
-import { catalogueLines, compileCatalogue, findPhrases, phraseKey, phraseText } from '../js/phrases.js';
+import { catalogueLines, compileCatalogue, findPhrases, phraseAround, phraseKey, phraseText } from '../js/phrases.js';
 import { PHRASES } from '../js/phrases-fr.js';
 import { FUNCTIONS } from '../js/functions-fr.js';
 
@@ -82,4 +82,46 @@ test('hand-picked phrases are written as lines for the built-in list', () => {
     `  { phrase: 'sous le ciel', meaning: 'under the sky', lists: [] }, // TODO: add a list`,
     `  { phrase: 'dans la rue', meaning: '', lists: ['describe'] }, // TODO: add a meaning`,
   ]);
+});
+
+// A saved word: the `nth` use of `text` in the line.
+function savedWord(line, text, nth = 1) {
+  let start = -1;
+  for (let i = 0; i < nth; i++) start = line.indexOf(text, start + 1);
+  return { key: text, word: text, line, start, end: start + text.length };
+}
+const around = (...args) => phraseAround(savedWord(...args), catalogue, french);
+
+test('a word inside a built-in phrase is given that phrase, as sung, with its meaning', () => {
+  const line = "J'ai beau trimer, sans toi, ma vie n'est qu'un décor qui brille";
+  assert.deepEqual(around(line, 'beau'), { text: "j'ai beau", meaning: 'no matter how much, however hard' });
+});
+
+test('a word outside the phrase in its line is left alone', () => {
+  assert.equal(around("J'ai beau trimer", 'trimer'), null);
+  assert.equal(around('Un beau garçon', 'beau'), null);
+  assert.equal(around("Tu as beau dire, il est beau", 'beau', 2), null);
+});
+
+test('a later use of the same phrase in a line counts too', () => {
+  assert.equal(around("Je t'aime, oui je t'aime", 'aime', 2)?.meaning, 'I love you');
+});
+
+test('of two phrases around a word, the longer is given', () => {
+  assert.equal(around('Comment ça va ?', 'va')?.text, 'comment ça va');
+});
+
+test('a saved phrase has no phrase around it', () => {
+  assert.equal(phraseAround({ ...savedWord("Je t'aime", "Je t'aime"), kind: 'phrase' }, catalogue, french), null);
+});
+
+test('"avoir beau" is found whoever it is about', () => {
+  const key = phraseKey("j'ai beau", french);
+  for (const line of [
+    "J'ai beau crier", 'Tu as beau partir', "T'as beau dire", 'Il a beau pleurer', 'On a beau faire', 'Nous avons beau rire',
+    'Vous avez beau chanter', 'Elles ont beau courir', 'Les gens ont beau parler', "J'avais beau chercher", "J'ai eu beau essayer",
+  ]) {
+    assert.equal(found(line)[0]?.key, key, line);
+  }
+  assert.deepEqual(found('Il a un beau sourire'), []);
 });

@@ -49,6 +49,25 @@ export function compileCatalogue(list, rules) {
   return { byKey, patterns };
 }
 
+// Every use of a built-in phrase in one line. A phrase inside a longer one is left out.
+function hitsInLine(line, catalogue, rules) {
+  const words = tokens(line, rules);
+  const hits = [];
+  for (const { key, words: pattern } of catalogue.patterns) {
+    for (let i = 0; i + pattern.length <= words.length; i++) {
+      if (pattern.every((word, j) => words[i + j].word === word)) {
+        hits.push({ key, start: words[i].start, end: words[i + pattern.length - 1].end });
+      }
+    }
+  }
+  return hits.filter(
+    (hit) =>
+      !hits.some(
+        (other) => other.start <= hit.start && other.end >= hit.end && other.end - other.start > hit.end - hit.start,
+      ),
+  );
+}
+
 /**
  * Every built-in phrase in a song, with the first line it appears in. Where
  * two overlap in a line ("ça va" inside "comment ça va"), only the longer counts.
@@ -61,35 +80,32 @@ export function findPhrases(lyrics, catalogue, rules) {
   const found = new Map();
   for (const line of cleanLines(lyrics)) {
     if (looksForeign(line, rules.code)) continue;
-    const words = tokens(line, rules);
-    const hits = [];
-    for (const { key, words: pattern } of catalogue.patterns) {
-      for (let i = 0; i + pattern.length <= words.length; i++) {
-        if (pattern.every((word, j) => words[i + j].word === word)) {
-          hits.push({ key, from: i, to: i + pattern.length - 1 });
-        }
-      }
-    }
-    const longest = hits.filter(
-      (hit) =>
-        !hits.some(
-          (other) =>
-            other !== hit &&
-            other.from <= hit.from &&
-            other.to >= hit.to &&
-            other.to - other.from > hit.to - hit.from,
-        ),
-    );
-    for (const hit of longest) {
+    for (const hit of hitsInLine(line, catalogue, rules)) {
       const seen = found.get(hit.key);
       if (seen) {
         seen.count++;
         continue;
       }
-      found.set(hit.key, { key: hit.key, line, start: words[hit.from].start, end: words[hit.to].end, count: 1 });
+      found.set(hit.key, { ...hit, line, count: 1 });
     }
   }
   return [...found.values()];
+}
+
+/**
+ * The built-in phrase a saved word is part of in its lyric line, if any. The
+ * word list knows "beau" only as "beautiful"; in "j'ai beau" it is not.
+ * @param {import('./words.js').SavedWord} word
+ * @param {ReturnType<typeof compileCatalogue>} catalogue
+ * @returns {{ text: string, meaning: string }|null}  text — the phrase as sung
+ */
+export function phraseAround(word, catalogue, rules) {
+  if (word.kind === 'phrase') return null;
+  const [hit] = hitsInLine(word.line, catalogue, rules)
+    .filter(({ start, end }) => start <= word.start && end >= word.end)
+    .sort((a, b) => b.end - b.start - (a.end - a.start));
+  if (!hit) return null;
+  return { text: phraseText(word.line, hit.start, hit.end), meaning: catalogue.byKey.get(hit.key).meaning };
 }
 
 /**

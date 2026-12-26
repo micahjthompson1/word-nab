@@ -308,6 +308,9 @@ behind them:
   recall the meaning. Once you know it, it also appears as a gap in its lyric
   line, to be recalled (and typed, if you like) from its meaning.
   Producing a word is harder than recognising it and makes the memory stronger.
+- **Phrases pointed out.** When a word is part of a built-in phrase in its
+  lyric, the card also gives the phrase's meaning: *beau* is "beautiful", but
+  in *j'ai beau trimer* it says "here: *j'ai beau* — no matter how much".
 - **Sound.** The word is read aloud when its card appears, and the lyric
   line when a gap card is answered.
 
@@ -317,6 +320,8 @@ Progress is saved in the browser with the word list. "Clear list" resets it.
 
 - **Meanings are for the dictionary form.** *yeux* is listed under *œil*,
   *suis* under *être*. A word with two readings shows the likelier one first.
+  They do not depend on the lyric, except that flashcards point out
+  [built-in phrases](#phrases-french-spanish-and-korean).
 - **English meanings beyond the commonest words are picked automatically** and
   have not all been read by a person. Expect the occasional odd choice — a
   rare synonym, or the wrong sense of a word with several. The interface and

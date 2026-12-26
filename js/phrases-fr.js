@@ -43,6 +43,17 @@ export const PHRASES = [
   { phrase: 'à la folie', meaning: 'madly', lists: ['expressive'] },
   { phrase: 'la vie en rose', meaning: 'life through rose-tinted glasses', literally: 'life in pink', lists: ['expressive', 'describe'] },
   { phrase: 'mon dieu', meaning: 'my God', lists: ['expressive', 'phatic'] },
+  {
+    phrase: "j'ai beau", // + verb: "j'ai beau crier", "however hard I shout"
+    meaning: 'no matter how much, however hard',
+    literally: 'I have beautiful',
+    lists: ['expressive'],
+    forms: [
+      'tu as beau', "t'as beau", 'il a beau', 'elle a beau', 'on a beau', 'nous avons beau', 'vous avez beau', 'ils ont beau', 'elles ont beau',
+      "j'avais beau", 'tu avais beau', 'il avait beau', 'elle avait beau', 'on avait beau', "j'ai eu beau",
+      'a beau', 'ont beau', 'avait beau', 'avaient beau', 'eu beau', // after a noun: "les gens ont beau"
+    ],
+  },
   { phrase: 'quel dommage', meaning: 'what a shame', lists: ['expressive', 'phatic'] },
 
   // ---- Narrate: telling a story

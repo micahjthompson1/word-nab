@@ -14,6 +14,7 @@
 import { buildQueue, cardFace, checkAnswer, gapSegments, tally } from './deck.js';
 import { h, markedLine, setStatus, speakButton } from './dom.js';
 import { EDITION, LANGUAGES, LEARNING } from './edition.js';
+import { compileCatalogue, phraseAround } from './phrases.js';
 import * as speech from './speech.js';
 import { AGAIN, EASY, GOOD, HARD, dayNumber, review } from './srs.js';
 import { load, save } from './storage.js';
@@ -26,6 +27,8 @@ const PREFS = 'flashcards.v1';
 // to be recalled rather than repeated.
 const REQUEUE_AFTER = 3;
 const GREETING = { fr: 'Bonjour', es: 'Hola', ko: '안녕하세요', en: 'Hello' };
+// The built-in phrases, to say when a word is part of one in its lyric.
+const CATALOGUE = EDITION.phrases && compileCatalogue(EDITION.phrases, EDITION.rules);
 const RATINGS = [
   [AGAIN, 'Again'],
   [HARD, 'Hard'],
@@ -228,6 +231,20 @@ function wordFront(word) {
   );
 }
 
+// What the word means in this lyric when it is part of a set phrase there.
+// On a gap card the phrase itself would give the answer away, so only its
+// meaning is shown.
+function phraseHint(word, showPhrase) {
+  const phrase = CATALOGUE && phraseAround(word, CATALOGUE, EDITION.rules);
+  if (!phrase) return null;
+  return h(
+    'p',
+    { class: 'flash-phrase' },
+    showPhrase ? ['here: ', h('span', { lang: LEARNING.tag }, phrase.text), ' — '] : 'here, in a phrase: ',
+    h('span', { lang: ownTag() }, phrase.meaning),
+  );
+}
+
 function gapFront(word) {
   const input = h('input', {
     class: 'flash-input',
@@ -255,6 +272,7 @@ function gapFront(word) {
       gapSegments(word, EDITION.rules).map((part) => (part.gap ? h('span', { class: 'gap' }, ' ') : part.text)),
     ),
     h('p', { class: 'flash-meaning', lang: ownTag() }, word.meaning),
+    phraseHint(word, false),
     word.note && h('p', { class: 'note' }, word.note),
     h('p', { class: 'song' }, songLabel(word)),
     input,
@@ -275,6 +293,7 @@ function cardBack(word) {
     session.result && h('p', { class: `flash-result ${session.result}` }, verdicts[session.result]),
     h('p', { class: 'flash-word' }, h('span', { lang: LEARNING.tag }, word.word), speakButton(word.word)),
     h('p', { class: 'flash-meaning', lang: ownTag() }, word.meaning),
+    phraseHint(word, true),
     word.note && h('p', { class: 'note' }, word.note),
     word.also && h('p', { class: 'note' }, 'also: ', h('span', { lang: ownTag() }, word.also)),
     h('p', { class: 'flash-line' }, markedLine(word), speakButton(word.line)),
