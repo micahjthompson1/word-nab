@@ -46,6 +46,10 @@ const CACHE = resolve(args.cache ?? join(ROOT, 'tools', '.cache'));
 // A second reading of a word is kept when it is at least this share of the
 // main one ("suis" = être, but also suivre).
 const SECOND_SENSE_SHARE = 0.1;
+// A verb spelled like a commoner noun ("je cours", "il neige") needs less: the
+// app tells the two apart by the lyric line. Not the verbs hardly anyone uses.
+const VERB_SENSE_SHARE = 0.03;
+const RARE_VERBS = new Set('damer tasser gommer glacer étoiler empirer sommer tapir masser fondre trôner tempêter aventurer moucher goutter sortir bander choir chuter signer griser boucler divorcer angoisser avantager voiler marquer formuler miner'.split(' '));
 const MAX_GLOSSES = 3;
 
 // Lexique part-of-speech tags → the coarse classes used in the output.
@@ -113,7 +117,11 @@ async function main() {
   let rank = 0;
   const untranslated = [];
   for (const entry of common) {
-    let senses = known[entry.word]?.slice(1) ?? pickReadings(entry.readings).map((r) => toSense(entry.word, r, glossary));
+    let senses = pickReadings(entry.readings).map((r) => toSense(entry.word, r, glossary));
+    const kept = known[entry.word]?.slice(1);
+    if (kept) senses = kept.length === 1 && kept[0][1] !== 'verb' ? [kept[0], ...senses.filter((s) => s[1] === 'verb')] : kept;
+    // "je vis" is "I live"; "I saw" is only written.
+    if (senses.length === 2 && senses[0][3] === 'simple past' && senses[1][3] === 'present') senses.reverse();
     if (WORD_OVERRIDES[entry.word] && senses.length) {
       // A hand-written meaning already covers every reading of the word.
       senses = [[senses[0][0], senses[0][1], WORD_OVERRIDES[entry.word], senses[0][3]]];
@@ -224,7 +232,9 @@ function readWikdict(path) {
 function pickReadings(readings) {
   const sorted = [...readings.values()].sort((a, b) => b.freq - a.freq);
   if (!sorted.length) return [];
-  return sorted.filter((r, i) => i === 0 || r.freq >= sorted[0].freq * SECOND_SENSE_SHARE).slice(0, 2);
+  const isExtraVerb = (r) =>
+    r.pos === 'verb' && sorted[0].pos !== 'verb' && r.forms.has('present') && !RARE_VERBS.has(r.lemma) && r.freq >= sorted[0].freq * VERB_SENSE_SHARE;
+  return sorted.filter((r, i) => i === 0 || r.freq >= sorted[0].freq * SECOND_SENSE_SHARE || isExtraVerb(r)).slice(0, 2);
 }
 
 function toSense(word, reading, glossary) {
