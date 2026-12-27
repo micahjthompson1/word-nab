@@ -155,14 +155,14 @@ export function forgetRemoved() {
 }
 
 /**
- * Show every saved word in another language: look its meaning up again and
- * swap the lyric translations for the ones known in that language.
- * @param {(key: string) => { meaning: string, note: string, also: string }|null} lookup
+ * Look every saved word's meaning up again and swap the lyric translations for
+ * the known ones: after a change of the reader's language, or of the word list.
+ * @param {(key: string, use: SavedWord) => { meaning: string, note: string, also: string }|null} lookup
  * @param {(line: string) => string|undefined} translationOf
  */
-export function changeLanguage(lookup, translationOf) {
+export function refresh(lookup, translationOf) {
   for (const word of words) {
-    const info = lookup(word.key);
+    const info = lookup(word.key, word);
     if (info) Object.assign(word, { meaning: info.meaning, note: info.note, also: info.also });
     word.english = translationOf(word.line) ?? '';
   }

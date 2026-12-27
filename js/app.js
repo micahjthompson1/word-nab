@@ -84,6 +84,8 @@ const state = {
 // The built-in phrases, ready for matching (French and Spanish; none for Korean yet).
 const CATALOGUE = EDITION.phrases ? compileCatalogue(EDITION.phrases, EDITION.rules) : null;
 
+const REPAIRED = 'repaired.v1';
+
 // Names of the word lists by language function (French and Spanish), by id.
 const LIST_NAMES = Object.fromEntries((EDITION.functions?.list ?? []).map((f) => [f.id, f.name]));
 
@@ -108,7 +110,7 @@ async function start() {
   flashcards.init({ deck: shownWords, native: () => state.prefs.native, onClose: renderWords });
   renderWords();
   renderTracks();
-  sortSavedWords();
+  repairSavedWords().then(sortSavedWords);
 
   try {
     await spotify.completeLogin();
@@ -199,7 +201,7 @@ async function changeNative(native) {
     return;
   }
   state.translatingAll = false; // a run in the old language stops at its next line
-  wordList.changeLanguage(dictionary.get, (line) => cachedTranslation(line, native));
+  wordList.refresh(dictionary.get, (line) => cachedTranslation(line, native));
   setStatus(el.wordsStatus, '');
   updatePrefs({ native });
 }
@@ -470,7 +472,7 @@ async function addSelectedWords() {
     const found = extractWords(track.lyrics.text, dictionary.has, EDITION.rules, tagger(dictionary));
     added += wordList.addWords(
       found.map((hit) => {
-        const info = dictionary.get(hit.key);
+        const info = dictionary.get(hit.key, hit);
         return {
           key: hit.key,
           word: info.spelling ?? hit.display,
@@ -687,7 +689,7 @@ async function suggestLists() {
   if (!dictionary || pick.line === -1 || pickedSpan().start !== start) return;
   for (const hit of wordsInLine(line, dictionary.has, EDITION.rules)) {
     if (hit.start < start || hit.end > end) continue;
-    const readings = dictionary.get(hit.key).readings;
+    const readings = dictionary.get(hit.key, { line, start: hit.start }).readings;
     EDITION.functions.classify(hit.key, readings, line, hit.start, hit.end).forEach((id) => pick.lists.add(id));
   }
   renderPick();
@@ -795,7 +797,27 @@ function inList(word, list) {
 /** extractWords' tagger: what one use of a word does in its line. */
 function tagger(dictionary) {
   if (!EDITION.functions) return undefined;
-  return (hit, line) => EDITION.functions.classify(hit.key, dictionary.get(hit.key)?.readings ?? [], line, hit.start, hit.end);
+  return (hit, line) => EDITION.functions.classify(hit.key, dictionary.get(hit.key, { line, start: hit.start })?.readings ?? [], line, hit.start, hit.end);
+}
+
+// Once: words saved before meanings followed the lyric line are looked up again,
+// and line translations from before MyMemory's answers were checked (they could
+// belong to another song) are dropped, to be translated afresh.
+async function repairSavedWords() {
+  if (load(REPAIRED, 0) >= 1) return;
+  if (wordList.allWords().length) {
+    const { native } = state.prefs;
+    let dictionary;
+    try {
+      dictionary = await loadDictionary(native);
+    } catch {
+      return; // tried again on the next visit
+    }
+    if (native !== state.prefs.native) return;
+    wordList.refresh(dictionary.get, (line) => cachedTranslation(line, native));
+    renderWords();
+  }
+  save(REPAIRED, 1);
 }
 
 // Words saved before the lists existed are sorted from the line they were saved with.
