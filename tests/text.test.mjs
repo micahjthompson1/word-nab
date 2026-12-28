@@ -102,11 +102,13 @@ test('MyMemory answers for a different sentence are not used as the translation'
   const { pickMyMemoryMatch } = await import('../js/translate.js');
   const line = "Et dans le bruit, je cours et j'ai peur";
   const data = {
+    // What MyMemory really answers: a wrong line stored under the exact French.
     matches: [
-      { segment: 'Dans le bruit, je danse, danse, danse', translation: 'I wanna dance, dance, dance, dance, dance', match: 0.9 },
-      { segment: line, translation: "And in the noise, I run and I'm afraid", match: 0.85 },
+      { segment: line, translation: 'I wanna dance, dance, dance, dance, dance', match: 0.99, 'created-by': 'Public_Corpora' },
+      { segment: line, translation: "And in the noise, I run and I'm afraid", match: 0.85, 'created-by': 'MT!' },
     ],
   };
   assert.equal(pickMyMemoryMatch(data, line), "And in the noise, I run and I'm afraid");
   assert.equal(pickMyMemoryMatch({ matches: [data.matches[0]] }, line), null);
+  assert.equal(pickMyMemoryMatch({ matches: [{ ...data.matches[1], segment: 'Je danse' }] }, line), null);
 });

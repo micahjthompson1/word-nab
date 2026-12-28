@@ -12,7 +12,7 @@
 // translated once.
 
 import { EDITION, LANGUAGES } from './edition.js';
-import { createCache } from './storage.js';
+import { createCache, remove } from './storage.js';
 
 const MYMEMORY = 'https://api.mymemory.translated.net/get';
 const MAX_LENGTH = 450; // MyMemory rejects queries over 500 bytes
@@ -20,8 +20,10 @@ const MAX_LENGTH = 450; // MyMemory rejects queries over 500 bytes
 const SETUP_WAIT_MS = 3000;
 const ON_DEVICE_WAIT_MS = 8000;
 
-// v2: v1 may hold translations of the wrong line (see pickMyMemoryMatch).
-const cache = createCache('translations.v2', 600);
+// v3: earlier versions may hold translations of another line (see pickMyMemoryMatch).
+const cache = createCache('translations.v3', 600);
+remove('translations.v1');
+remove('translations.v2');
 // The browser's Translator for each target language: `translator` once it is
 // ready, `setup` the Promise started on first use.
 const onDevice = new Map();
@@ -95,7 +97,10 @@ async function translateWithMyMemory(text, native) {
   const langpair = `${LANGUAGES[EDITION.learn].memory}|${LANGUAGES[native].memory}`;
   let data;
   try {
-    const response = await fetch(`${MYMEMORY}?${new URLSearchParams({ q: text, langpair })}`, {
+    // "onlyprivate" leaves out the translations other people contributed, which
+    // would otherwise replace the machine translation (see pickMyMemoryMatch).
+    const query = new URLSearchParams({ q: text, langpair, mt: '1', onlyprivate: '1' });
+    const response = await fetch(`${MYMEMORY}?${query}`, {
       signal: AbortSignal.timeout(12_000),
     });
     data = await response.json();
@@ -108,7 +113,7 @@ async function translateWithMyMemory(text, native) {
       "Today's free translations are used up. They reset tomorrow — or open the app in Chrome on a computer, which translates on the device with no limit.",
     );
   }
-  if (Number(data?.responseStatus) !== 200 || !top) {
+  if (Number(data?.responseStatus) !== 200) {
     throw new Error('The translation service returned an error. Try again in a moment.');
   }
   const translated = pickMyMemoryMatch(data, text);
@@ -121,19 +126,20 @@ async function translateWithMyMemory(text, native) {
 const letters = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 /**
- * MyMemory is partly crowd-sourced: its top answer can be a stored translation
- * of a *different* sentence that merely resembles the query (so "Et dans le
- * bruit, je cours et j'ai peur" came back as "I wanna dance, dance, dance").
- * Only an entry whose source text is this very line is trusted.
+ * MyMemory mixes machine translation with translations collected from people
+ * and the web, and for song lyrics the collected ones are often paired with the
+ * wrong line — even when the French matches exactly ("Je veux m'enfuir, que
+ * tout recommence" is stored as "All those things I should do to you"). So only
+ * its machine translation of this very line is trusted.
  * @returns {string|null}
  */
 export function pickMyMemoryMatch(data, text) {
   const wanted = letters(text);
-  const candidates = (data?.matches ?? []).filter(
-    (entry) => entry?.translation && typeof entry.segment === 'string' && letters(entry.segment) === wanted,
+  const entry = (data?.matches ?? []).find(
+    (match) =>
+      match?.['created-by'] === 'MT!' && match.translation && typeof match.segment === 'string' && letters(match.segment) === wanted,
   );
-  candidates.sort((a, b) => Number(b.match) - Number(a.match));
-  return candidates[0]?.translation ?? null;
+  return entry?.translation ?? null;
 }
 
 // MyMemory sometimes returns "l&#39;amour".
