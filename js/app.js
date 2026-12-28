@@ -85,6 +85,7 @@ const state = {
 const CATALOGUE = EDITION.phrases ? compileCatalogue(EDITION.phrases, EDITION.rules) : null;
 
 const REPAIRED = 'repaired.v1';
+const REPAIR = 2; // raise to run repairSavedWords once more for everyone
 
 // Names of the word lists by language function (French and Spanish), by id.
 const LIST_NAMES = Object.fromEntries((EDITION.functions?.list ?? []).map((f) => [f.id, f.name]));
@@ -801,10 +802,10 @@ function tagger(dictionary) {
 }
 
 // Once: words saved before meanings followed the lyric line are looked up again,
-// and line translations from before MyMemory's answers were checked (they could
-// belong to another song) are dropped, to be translated afresh.
+// and line translations from before only MyMemory's machine translation was
+// trusted (they could belong to another line) are dropped, to be translated afresh.
 async function repairSavedWords() {
-  if (load(REPAIRED, 0) >= 1) return;
+  if (load(REPAIRED, 0) >= REPAIR) return;
   if (wordList.allWords().length) {
     const { native } = state.prefs;
     let dictionary;
@@ -817,7 +818,7 @@ async function repairSavedWords() {
     wordList.refresh(dictionary.get, (line) => cachedTranslation(line, native));
     renderWords();
   }
-  save(REPAIRED, 1);
+  save(REPAIRED, REPAIR);
 }
 
 // Words saved before the lists existed are sorted from the line they were saved with.
