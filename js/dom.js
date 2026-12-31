@@ -4,7 +4,7 @@
 // nothing in this app builds HTML from strings — every node is created with
 // h(), which only ever sets text.
 
-import { LEARNING } from './edition.js';
+import { EDITION, LEARNING } from './edition.js';
 import * as speech from './speech.js';
 
 /** Create an element. Strings become text nodes, never HTML. */
@@ -31,6 +31,23 @@ export function setStatus(node, message, kind = '') {
 export function markedLine(word) {
   const { line, start, end } = word;
   return h('span', { lang: LEARNING.tag }, line.slice(0, start), h('mark', {}, line.slice(start, end)), line.slice(end));
+}
+
+/**
+ * Notes on the grammar that gives a saved word its meaning in its lyric line.
+ * @param {{ literally?: boolean }} [show]  whether to add the word-for-word meaning
+ */
+export function grammarNotes(word, { literally = false } = {}) {
+  return (EDITION.grammar?.(word) ?? []).map((note) =>
+    h(
+      'p',
+      { class: 'grammar' },
+      h('span', { class: 'grammar-pattern', lang: LEARNING.tag }, note.pattern),
+      ' ',
+      note.meaning,
+      literally && note.literally && h('span', { class: 'grammar-literally' }, ` · literally “${note.literally}”`),
+    ),
+  );
 }
 
 /**

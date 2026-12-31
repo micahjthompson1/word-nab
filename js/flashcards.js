@@ -12,7 +12,7 @@
 // Progress is kept in this browser, like the word list.
 
 import { buildQueue, cardFace, checkAnswer, gapSegments, tally } from './deck.js';
-import { h, markedLine, setStatus, speakButton } from './dom.js';
+import { grammarNotes, h, markedLine, setStatus, speakButton } from './dom.js';
 import { EDITION, LANGUAGES, LEARNING } from './edition.js';
 import * as speech from './speech.js';
 import { AGAIN, EASY, GOOD, HARD, dayNumber, review } from './srs.js';
@@ -281,6 +281,7 @@ function cardBack(word) {
     word.english
       ? h('p', { class: 'line-en', lang: ownTag() }, word.english)
       : h('button', { class: 'link translate', type: 'button', onclick: translate }, 'Translate line'),
+    grammarNotes(word, { literally: true }),
     h('p', { class: 'song' }, songLabel(word)),
     h(
       'div',
