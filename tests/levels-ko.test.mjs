@@ -6,6 +6,7 @@ import { pickEdition } from '../js/edition.js';
 import { grammarIn, grammarLevels } from '../js/grammar-ko.js';
 import { CUTOFFS, rateSong } from '../js/level-ko.js';
 import { searchSongs } from '../js/lyrics.js';
+import { detectLanguage, hasKorean } from '../js/text.js';
 
 const json = (file) => readFileSync(new URL(`../data/${file}`, import.meta.url), 'utf8');
 const { meta, words, levels } = JSON.parse(json('words.ko.json'));
@@ -387,4 +388,13 @@ test('a song found by search has its length', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify(records)));
   const songs = await searchSongs('test song');
   assert.deepEqual(songs.map((song) => song.durationMs), [215000, undefined]);
+});
+
+test('a song has Korean in it however little there is', () => {
+  const sparse = 'oh oh\n나는 너를 봐\nyeah';
+  assert.deepEqual(detectLanguage(sparse).shares, {}); // too little to name its language
+  for (let i = 0; i < 3; i++) assert.equal(hasKorean(sparse), true); // the same answer every time
+  assert.equal(hasKorean('I keep on walking home\nand you are not there'), false);
+  assert.equal(hasKorean('[후렴]\nI keep on walking home'), false);
+  assert.equal(hasKorean(''), false);
 });

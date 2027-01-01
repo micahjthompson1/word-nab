@@ -12,7 +12,7 @@ import { chooseLevel, chosenLevel } from './song-levels.js';
 import * as speech from './speech.js';
 import * as spotify from './spotify.js';
 import { load, save } from './storage.js';
-import { LANGUAGE_NAMES, cleanLines, detectLanguage, extractWords, wordsInLine } from './text.js';
+import { LANGUAGE_NAMES, cleanLines, detectLanguage, extractWords, hasKorean, wordsInLine } from './text.js';
 import { TranslationQuotaError, cachedTranslation, translateLine } from './translate.js';
 import * as wordList from './words.js';
 
@@ -299,7 +299,7 @@ function applyLyrics(track, lyrics) {
 
 /** Work out the level of a song with Korean in it, once its lyrics and the word list are there. */
 function rateTrack(track) {
-  if (!ratingWords || !track.language?.shares[EDITION.learn]) return;
+  if (!ratingWords || track.lyrics?.status !== 'found' || !hasKorean(track.lyrics.text)) return;
   track.rating = EDITION.rate({ text: track.lyrics.text, durationMs: track.durationMs }, ratingWords);
 }
 
@@ -310,7 +310,7 @@ async function rateSongs() {
   try {
     ratingWords = await loadDictionary(state.prefs.native);
   } catch {
-    return; // tried again with the next songs
+    return; // tried again with the next songs, and after “Add words”
   }
   for (const track of state.tracks) {
     if (track.rating) continue;
@@ -417,7 +417,7 @@ function trackRow(track) {
         h('span', { class: 'track-artist' }, track.artist),
       ),
       h('span', { class: `badge ${badge.kind}` }, badge.text),
-      track.rating && h('span', { class: 'track-reason' }, levelReason(track)),
+      track.rating && h('span', { class: 'track-reason', id: reasonId(track) }, levelReason(track)),
     ),
     // Outside the label, so pressing them does not select the song.
     track.rating && levelSelect(track),
@@ -427,17 +427,25 @@ function trackRow(track) {
   );
 }
 
+const reasonId = (track) => `reason-${track.id}`;
+
 function levelReason(track) {
-  return [track.rating.reason, chosenLevel(track) && 'set by you'].filter(Boolean).join(' · ');
+  const { reason } = track.rating;
+  return chosenLevel(track) ? [`${reason} · `, h('span', { class: 'set-by-you' }, 'set by you')] : reason;
 }
 
 // The level, as a badge that can be changed. The first option is the calculated level.
 function levelSelect(track) {
   const chosen = chosenLevel(track);
+  const calculated = LEVEL_NAMES[track.rating.level] ?? 'Not rated';
   return h(
     'select',
-    { class: levelOf(track) ? 'badge level' : 'badge level none', 'aria-label': `Level of “${track.title}”` },
-    h('option', { value: '' }, LEVEL_NAMES[track.rating.level] ?? 'Not rated'),
+    {
+      class: levelOf(track) ? 'badge level' : 'badge level none',
+      'aria-label': `Level of “${track.title}”`,
+      'aria-describedby': reasonId(track),
+    },
+    h('option', { value: '' }, chosen ? `Calculated: ${calculated}` : calculated),
     [1, 2, 3].map((level) =>
       h('option', { value: level, selected: level === chosen }, level === chosen ? LEVEL_NAMES[level] : `Set to ${LEVEL_NAMES[level]}`),
     ),
@@ -581,6 +589,7 @@ async function addSelectedWords() {
       : `Nothing new in ${tracks.length === 1 ? 'that song' : 'those songs'} — every common word is already in your list or was removed by you.`,
   );
   renderTracks();
+  rateSongs(); // in case the word list failed to load earlier
   renderWords();
   if (added || phrasesAdded) $('words-heading').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }

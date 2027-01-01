@@ -135,6 +135,11 @@ const MARKERS = (() => {
 // Korean needs no word list: nothing else is written in its alphabet.
 const HANGUL = /[가-힣]+/g;
 
+/** Is any line of the lyrics Korean, if only in part? Headings such as "[후렴]" do not count. */
+export function hasKorean(text) {
+  return cleanLines(text).some((line) => line.search(HANGUL) !== -1);
+}
+
 function countMarkers(text) {
   const counts = {};
   const korean = text.match(HANGUL)?.length;

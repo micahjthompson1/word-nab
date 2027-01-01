@@ -1117,6 +1117,10 @@ mark {
   font-size: 0.8rem;
 }
 
+.set-by-you {
+  white-space: nowrap;
+}
+
 /* A badge that opens a list, so it is drawn in the ink of a control. */
 .badge.level {
   flex: none;
@@ -1133,6 +1137,15 @@ mark {
 
 .badge.level:hover {
   border-color: var(--accent);
+}
+
+/* iPhones zoom in on a control with text smaller than 16px. */
+@media (pointer: coarse) {
+  .badge.level {
+    width: 9rem;
+    max-width: none;
+    font-size: 16px;
+  }
 }
 
 /* On phones the level and "Lyrics" go under the song, in line with its title. */
