@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import { pickEdition } from '../js/edition.js';
 import { grammarIn, grammarLevels } from '../js/grammar-ko.js';
+import { CUTOFFS, rateSong } from '../js/level-ko.js';
 
 const json = (file) => readFileSync(new URL(`../data/${file}`, import.meta.url), 'utf8');
 const { meta, words, levels } = JSON.parse(json('words.ko.json'));
@@ -120,4 +122,145 @@ test('the dictionary gives the level of a word', async (t) => {
 test('a word list without levels gives none', async (t) => {
   const dictionary = await load(json('words.fr.json'), t);
   assert.equal(dictionary.level('amour'), null);
+});
+
+// A made-up dictionary for rating songs: two-syllable nouns of each level, and 오다 "to come".
+const SYLLABLES = [...'갑곡국밥박복북숙족죽'];
+const NOUNS = SYLLABLES.flatMap((a) => SYLLABLES.map((b) => a + b));
+const EASY = NOUNS.slice(0, 50);
+const MIDDLE = NOUNS.slice(50);
+const LEVELS = new Map([...EASY.map((w) => [w, 1]), ...MIDDLE.map((w) => [w, 2]), ['오다', 1], ['뿍뿍', null]]);
+const stub = { has: (key) => LEVELS.has(key), level: (key) => LEVELS.get(key) ?? null };
+
+// Words the made-up dictionary does not have, no two starting alike.
+const UNKNOWN = [...'퓨쿄튜켜'].flatMap((a) => [...'퓨쿄튜켜툐푸'].map((b) => a + b));
+
+/** The words, four to a line. */
+const lines = (words) => Array.from({ length: Math.ceil(words.length / 4) }, (_, i) => words.slice(i * 4, i * 4 + 4).join(' '));
+const rate = (text, more, cutoffs) => rateSong({ text: text.join('\n'), ...more }, stub, cutoffs);
+/** The length that makes a song's syllables come at this speed. */
+const at = (perMinute, text) => ({ durationMs: (text.join('').match(/[가-힣]/g).length / perMinute) * 60000 });
+
+test('a song of beginner words is level 1', () => {
+  assert.deepEqual(rate(lines(EASY.slice(0, 32))), { level: 1, score: 0, reason: '100% beginner words' });
+});
+
+test('half beginner and half intermediate words is level 2', () => {
+  assert.deepEqual(rate(lines([...EASY.slice(0, 16), ...MIDDLE.slice(0, 16)])), {
+    level: 2, score: 0.5, reason: '50% beginner words',
+  });
+});
+
+test('words the dictionary does not know are level 3', () => {
+  assert.deepEqual(rate(lines(UNKNOWN)), { level: 3, score: 2, reason: '0% beginner words' });
+});
+
+test('a known word with no level is level 3', () => {
+  assert.equal(rate(lines([...EASY.slice(0, 31), '뿍뿍'])).score, 2 / 32);
+});
+
+test('the cut-offs are reached, not only passed', () => {
+  assert.deepEqual(CUTOFFS, { intermediate: 0.35, advanced: 0.75 });
+  const mixed = (middle) => lines([...EASY.slice(0, 40 - middle), ...MIDDLE.slice(0, middle)]);
+  assert.equal(rate(mixed(13)).level, 1);
+  assert.equal(rate(mixed(14)).level, 2);
+  assert.equal(rate(mixed(30)).level, 3);
+});
+
+test('other cut-offs can be tried', () => {
+  const song = lines([...EASY.slice(0, 16), ...MIDDLE.slice(0, 16)]);
+  assert.equal(rate(song, {}, { intermediate: 0.1, advanced: 0.5 }).level, 3);
+  assert.equal(rate(song, {}, { intermediate: 0.6, advanced: 0.9 }).level, 1);
+});
+
+/** An easy song of 8 lines, the first `count` of them with -는데. */
+const withConnector = (count) => lines(EASY.slice(0, 32)).map((line, i) => (i < count ? `${line} 오는데` : line));
+
+test('harder grammar in a quarter of the lines raises the level', () => {
+  const song = rate(withConnector(2));
+  assert.equal(song.level, 2);
+  assert.equal(song.reason, '100% beginner words · some harder grammar');
+  assert.equal(rate(withConnector(1)).level, 1);
+  // however many lines have it, it raises the level once
+  assert.equal(rate(withConnector(8)).level, 2);
+});
+
+test('grammar is compared with the level the words give, and never goes past 3', () => {
+  const add = (words) => lines(words).map((line) => `${line} 오는데`);
+  assert.deepEqual(rate(add([...EASY.slice(0, 16), ...MIDDLE.slice(0, 16)])).level, 2);
+  assert.deepEqual(rate(add(UNKNOWN)).level, 3);
+  assert.doesNotMatch(rate(add(UNKNOWN)).reason, /grammar/);
+});
+
+test('the grammar raise follows the cut-offs tried', () => {
+  assert.equal(rate(withConnector(8), {}, { intermediate: 0, advanced: 0.9 }).level, 2);
+});
+
+test('a fast song with simple words is still level 1', () => {
+  const song = lines(EASY.slice(0, 32));
+  assert.deepEqual(rate(song, at(300, song)), { level: 1, score: 0.05, reason: '100% beginner words · fast' });
+});
+
+test('speed settles a song close to a cut-off', () => {
+  const song = lines([...EASY.slice(0, 28), ...MIDDLE.slice(0, 12)]); // 0.3
+  assert.equal(rate(song, at(150, song)).level, 1);
+  assert.equal(rate(song, at(201, song)).level, 2);
+  const near = lines([...EASY.slice(0, 26), ...MIDDLE.slice(0, 14)]); // 0.35
+  assert.equal(rate(near, at(109, near)).level, 1);
+  assert.match(rate(near, at(109, near)).reason, / · slow$/);
+});
+
+test('speed is unknown without the length', () => {
+  assert.doesNotMatch(rate(lines(EASY.slice(0, 32))).reason, /fast|slow/);
+  assert.doesNotMatch(rate(lines(EASY.slice(0, 32)), { durationMs: 0 }).reason, /fast|slow/);
+});
+
+test('speed is unknown when under 80% of the lines are Korean', () => {
+  const song = lines(EASY.slice(0, 32));
+  assert.match(rate([...song, 'oh yeah', 'oh yeah'], at(300, song)).reason, /fast/);
+  assert.doesNotMatch(rate([...song, 'oh yeah', 'oh yeah', 'oh yeah'], at(300, song)).reason, /fast|slow/);
+});
+
+test('repeating a chorus does not change the vocabulary', () => {
+  const song = lines([...EASY.slice(0, 16), ...MIDDLE.slice(0, 16)]);
+  const chorus = song.slice(-2);
+  const repeated = rate([...song, ...Array(10).fill(chorus).flat()]);
+  assert.deepEqual(repeated, { level: 2, score: 0.45, reason: '50% beginner words · repetitive' });
+});
+
+test('speed and repetition together move the score by 0.05 at most', () => {
+  const song = [...lines(EASY.slice(0, 32)), ...lines(EASY.slice(0, 32))];
+  assert.equal(rate(song, at(100, song)).score, -0.05);
+  assert.equal(rate(song, at(300, song)).score, 0);
+});
+
+test('ad-libs are not words', () => {
+  const song = lines([...EASY.slice(0, 16), ...MIDDLE.slice(0, 16)]);
+  const sung = [...song, '우우 워어어', '라라라', '뚜뚜뚜 음음', '예에 워우 으음'];
+  assert.deepEqual(rate(sung), rate(song));
+});
+
+test('a known word spelled like an ad-lib still counts', () => {
+  const dictionary = { has: (key) => key === '우아' || stub.has(key), level: (key) => (key === '우아' ? 3 : stub.level(key)) };
+  const text = lines([...EASY.slice(0, 31), '우아']).join('\n');
+  assert.equal(rateSong({ text }, dictionary).score, 2 / 32);
+});
+
+test('one unknown word with different particles counts once', () => {
+  assert.equal(rate(lines([...EASY.slice(0, 30), '윤슬이', '윤슬을'])).score, 2 / 31);
+});
+
+test('too little Korean gives no level', () => {
+  const none = { level: null, score: null, reason: 'Not enough Korean to rate' };
+  const english = Array.from({ length: 30 }, (_, i) => `I keep on walking home tonight ${i}`);
+  assert.deepEqual(rate([...english, ...lines(EASY.slice(0, 12))]), none);
+  assert.deepEqual(rate([]), none);
+  assert.deepEqual(rate(lines(EASY.slice(0, 20))), none); // 5 lines
+  assert.deepEqual(rate([...lines(EASY.slice(0, 19)), EASY[0], EASY[1]]), none); // 19 words
+  assert.equal(rate([...lines(EASY.slice(0, 20)), EASY[0]]).level, 1); // 6 lines, 20 words
+});
+
+test('only the Korean edition rates songs', () => {
+  assert.equal(pickEdition('ko').rate, rateSong);
+  for (const id of ['fr', 'es', 'en']) assert.equal(pickEdition(id).rate, null, id);
 });
