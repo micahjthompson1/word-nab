@@ -246,6 +246,29 @@ test('a known word spelled like an ad-lib still counts', () => {
   assert.equal(rateSong({ text }, dictionary).score, 2 / 32);
 });
 
+/** The score of an easy song of 31 words and these, where the dictionary also has \`extra\` at level 3. */
+const scoreWith = (words, extra = []) => {
+  const dictionary = { has: (key) => extra.includes(key) || stub.has(key), level: (key) => (extra.includes(key) ? 3 : stub.level(key)) };
+  return rateSong({ text: [...lines(EASY.slice(0, 31)), words].join('\n') }, dictionary).score;
+};
+
+test('grammar cut off by a space is not a word', () => {
+  assert.equal(scoreWith('텐데 을 인데 뿐이야'), 0);
+});
+
+test('an ad-lib syllable repeated is an ad-lib even where it is a word', () => {
+  assert.equal(scoreWith('아아 오오', ['아아', '오다']), 0);
+});
+
+test('one ad-lib syllable, or different ones, can still be a word', () => {
+  for (const word of ['아', '나', '나라', '우리']) assert.equal(scoreWith(word, [word]), 2 / 32, word);
+});
+
+test('more sung sounds are ad-libs, unless they are words', () => {
+  assert.equal(scoreWith('뚜루루 두비두 랄라 따라 빠빠라'), 0);
+  for (const word of ['따라', '비두', '두두']) assert.equal(scoreWith(word, [word]), 2 / 32, word);
+});
+
 test('one unknown word with different particles counts once', () => {
   assert.equal(rate(lines([...EASY.slice(0, 30), '윤슬이', '윤슬을'])).score, 2 / 31);
 });

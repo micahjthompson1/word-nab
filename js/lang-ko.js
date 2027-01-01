@@ -364,4 +364,4 @@ function resolve(part, start, known, found) {
 
 const key = (word) => word;
 
-export const korean = { code: 'ko', key, resolve, expand: key };
+export const korean = { code: 'ko', key, resolve, expand: key, nothing: NOTHING };

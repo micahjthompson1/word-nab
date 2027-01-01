@@ -23,8 +23,11 @@ const REPETITIVE = 0.4; // share of Korean lines that repeat an earlier one
 const GRAMMAR_SHARE = 0.25; // of different Korean lines, for grammar to raise the level
 
 const HANGUL = /[가-힣]+/g;
-// 라라라, 우우, 워어: one syllable repeated, or nothing but sung sounds.
-const AD_LIB = /^(?:([가-힣])\1+|[아오우워어예에야라나음흠허하후이으]+)$/;
+const SUNG = '아오우워어예에야라나음흠허하후이으';
+// 아아, 오오: a sung syllable repeated is no word, though the word list or the parser may read one.
+const REPEATED_SOUND = new RegExp(`^([${SUNG}])\\1+$`);
+// Where no word is found: any syllable repeated, or nothing but sung sounds (워어, 뚜루루).
+const AD_LIB = new RegExp(`^(?:([가-힣])\\1+|[${SUNG}랄루뚜두비따빠]+)$`);
 
 /**
  * Every different word of the lines, with its level.
@@ -34,6 +37,8 @@ function levelsOfWords(lines, dictionary) {
   const levels = new Map();
   for (const line of lines) {
     for (const [word] of line.matchAll(HANGUL)) {
+      // 텐데, 을: grammar standing on its own is not vocabulary.
+      if (korean.nothing.has(word) || REPEATED_SOUND.test(word)) continue;
       const hits = wordsInLine(word, dictionary.has, korean);
       for (const { key } of hits) levels.set(key, dictionary.level(key) ?? 3);
       // An unknown word is a hard one. Its first two syllables stand for it,
