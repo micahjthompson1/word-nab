@@ -13,7 +13,8 @@ const loading = new Map(); // word-list file → Promise of its dictionary
 
 /**
  * @param {string} native  the language the meanings are in (one of EDITION.natives)
- * @returns {Promise<{ size: number, has(key: string): boolean, get(key: string, use?: { line: string, start: number }): WordInfo|null, level(key: string): 1|2|3|null }>}
+ * @returns {Promise<{ size: number, hasLevels: boolean, has(key: string): boolean, get(key: string, use?: { line: string, start: number }): WordInfo|null, level(key: string): 1|2|3|null }>}
+ *   hasLevels — false for a list without learner levels, such as a Korean one cached before it had them
  *   get — with `use`, the meaning is the one the word has in that lyric line
  *   level — how hard the word is for a learner, 1 to 3; null for an unknown word, or where the list has no levels
  *
@@ -37,9 +38,10 @@ export function loadDictionary(native = EDITION.natives[0]) {
     })
     .then(({ words, levels }) => ({
       size: Object.keys(words).length,
+      hasLevels: Boolean(levels),
       has: (key) => Object.hasOwn(words, key),
       get: (key, use) => (Object.hasOwn(words, key) ? describe(key, words[key], use) : null),
-      level: (key) => (levels && Object.hasOwn(words, key) ? Number(levels[words[key][0] - 1]) : null),
+      level: (key) => (levels && Object.hasOwn(words, key) ? Number(levels[words[key][0] - 1]) || null : null),
     }))
     .catch((error) => {
       loading.delete(file); // allow a retry

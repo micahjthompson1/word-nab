@@ -7,7 +7,7 @@
 // The ratings are in tools/ratings-ko.json, one entry a song:
 //   [{ "title": "…", "artist": "…", "level": 1 }]
 // level: 1 Beginner, 2 Intermediate, 3 Advanced. An entry may also give the
-// song's length, "durationMs"; without it the lyrics service is asked.
+// song's length in milliseconds, "durationMs"; without it the lyrics service is asked.
 //
 // Needs network access to lrclib.net. Lyrics are never written to disk.
 
@@ -22,17 +22,19 @@ const WORDS = new URL('../data/words.ko.json', import.meta.url);
 const NAMES = { 1: 'Beginner', 2: 'Intermediate', 3: 'Advanced' };
 const LOWEST = 5; // the cut-offs tried, in hundredths
 const HIGHEST = 195;
+const SHORTEST = 10_000; // milliseconds; a smaller length was probably given in seconds
 
 /**
  * The cut-offs, in steps of 0.01, that disagree with the fewest ratings; of
- * those, the pair nearest CUTOFFS.
+ * those, the pair nearest the current ones.
  *
  * @param {{ text: string, durationMs?: number, level: 1|2|3 }[]} songs  each with the level it was rated
  * @param {Parameters<typeof rateSong>[1]} dictionary
+ * @param {typeof CUTOFFS} [current]
  * @returns {{ cutoffs: typeof CUTOFFS|null, mismatches: typeof songs }}  the songs still rated
  *   differently; cutoffs is null when no song has enough Korean to rate
  */
-export function bestCutoffs(songs, dictionary) {
+export function bestCutoffs(songs, dictionary, current = CUTOFFS) {
   const rated = songs
     .map((song) => ({ song, score: rateSong(song, dictionary).score, levels: new Map() }))
     .filter(({ score }) => score !== null);
@@ -47,13 +49,13 @@ export function bestCutoffs(songs, dictionary) {
     return levels.get(reached);
   };
 
-  const current = { intermediate: Math.round(100 * CUTOFFS.intermediate), advanced: Math.round(100 * CUTOFFS.advanced) };
+  const start = { intermediate: Math.round(100 * current.intermediate), advanced: Math.round(100 * current.advanced) };
   let best = null;
   for (let low = LOWEST; low < HIGHEST; low++) {
     for (let high = low + 1; high <= HIGHEST; high++) {
       const cutoffs = { intermediate: low / 100, advanced: high / 100 };
       const mismatches = rated.filter((one) => levelAt(one, cutoffs) !== one.song.level);
-      const distance = Math.abs(low - current.intermediate) + Math.abs(high - current.advanced);
+      const distance = Math.abs(low - start.intermediate) + Math.abs(high - start.advanced);
       if (!best || mismatches.length < best.mismatches.length || (mismatches.length === best.mismatches.length && distance < best.distance)) {
         best = { cutoffs, mismatches, distance };
       }
@@ -68,7 +70,12 @@ function fault(entry) {
   for (const field of ['title', 'artist']) {
     if (typeof entry[field] !== 'string' || !entry[field].trim()) return `no ${field}`;
   }
-  return NAMES[entry.level] && typeof entry.level === 'number' ? null : 'level must be 1, 2 or 3';
+  if (!NAMES[entry.level] || typeof entry.level !== 'number') return 'level must be 1, 2 or 3';
+  const { durationMs } = entry;
+  if (durationMs !== undefined && !(typeof durationMs === 'number' && durationMs >= SHORTEST)) {
+    return `durationMs must be the length in milliseconds, a number of at least ${SHORTEST}`;
+  }
+  return null;
 }
 
 const plain = (name) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -83,13 +90,17 @@ async function lengthOf({ title, artist }, text) {
 
 /**
  * Rates the listed songs and suggests cut-offs.
- * @param {unknown[]} entries  the ratings file
+ * @param {unknown} entries  the ratings file, which should be a list
  * @param {Parameters<typeof rateSong>[1]} dictionary
  * @param {(line: string) => void} print
  */
 export async function calibrate(entries, dictionary, print) {
-  if (!entries.length) {
-    print('No songs are rated yet. Add 10 to 15, with some at each level, to tools/ratings-ko.json:');
+  if (!Array.isArray(entries) || !entries.length) {
+    print(
+      Array.isArray(entries)
+        ? 'No songs are rated yet. Add 10 to 15, with some at each level, to tools/ratings-ko.json:'
+        : 'tools/ratings-ko.json is not a list. Put the songs in square brackets:',
+    );
     print('  [{ "title": "Song title", "artist": "Artist", "level": 1 }]');
     print('level: 1 Beginner, 2 Intermediate, 3 Advanced.');
     return;
@@ -110,7 +121,7 @@ export async function calibrate(entries, dictionary, print) {
       skip(status === 'unavailable' ? 'the lyrics service could not be reached' : `no lyrics (${status})`);
       continue;
     }
-    const durationMs = entry.durationMs || (await lengthOf(entry, text));
+    const durationMs = entry.durationMs ?? (await lengthOf(entry, text));
     const { level, score, reason } = rateSong({ text, durationMs }, dictionary);
     if (level === null) {
       skip(reason);

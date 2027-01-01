@@ -309,14 +309,18 @@ function rateTrack(track) {
 }
 
 // Load the word list and rate the songs whose lyrics came first. Nothing waits
-// for this: without the word list, songs are listed without levels.
+// for this: without the word list, or with an older copy that has no levels,
+// songs are listed without labels.
 async function rateSongs() {
   if (!EDITION.rate || ratingWords) return;
+  let dictionary;
   try {
-    ratingWords = await loadDictionary(state.prefs.native);
+    dictionary = await loadDictionary(state.prefs.native);
   } catch {
     return; // tried again with the next songs, and after “Add words”
   }
+  if (!dictionary.hasLevels) return;
+  ratingWords = dictionary;
   for (const track of state.tracks) {
     if (track.rating) continue;
     rateTrack(track);
@@ -340,7 +344,9 @@ function isListed(track) {
 function reveal(tracks) {
   if (tracks.every(isListed)) return;
   el.levelFilter.value = 'all';
-  renderTracks();
+  // The rows are not drawn again, so the keyboard stays where it is.
+  for (const row of el.tracks.querySelectorAll('.track')) row.hidden = false;
+  updateAddButton();
 }
 
 function isLearnable(track) {
@@ -380,7 +386,11 @@ async function onSongSearch(event) {
   const listed = state.tracks.filter((track) => results.has(track.id));
   renderTracks();
   reveal(listed);
-  rateSongs().then(() => reveal(listed)); // again if the word list was still to load
+  // Again if the word list was still to load, unless another level was picked meanwhile.
+  const filter = el.levelFilter?.value;
+  rateSongs().then(() => {
+    if (el.levelFilter?.value === filter) reveal(listed);
+  });
 }
 
 function onTrackToggle(event) {

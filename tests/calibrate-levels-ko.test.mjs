@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { CUTOFFS } from '../js/level-ko.js';
 import { bestCutoffs, calibrate } from '../tools/calibrate-levels-ko.mjs';
 
 // A made-up dictionary: two-syllable nouns of levels 1 and 2, and 오다 "to come".
@@ -16,16 +15,23 @@ const text = (middle, ending = '') => {
   return Array.from({ length: 10 }, (_, i) => `${words.slice(i * 4, i * 4 + 4).join(' ')}${ending}`).join('\n');
 };
 const song = (middle, level, ending) => ({ text: text(middle, ending), level });
-const best = (...songs) => bestCutoffs(songs, stub);
+// Fixed, so that changing CUTOFFS to match rated songs breaks no test.
+const CURRENT = { intermediate: 0.35, advanced: 0.75 };
+const best = (...songs) => bestCutoffs(songs, stub, CURRENT);
 
 test('the current cut-offs are kept when they fit', () => {
-  assert.deepEqual(best(song(0, 1), song(20, 2), song(32, 3)), { cutoffs: CUTOFFS, mismatches: [] });
+  assert.deepEqual(best(song(0, 1), song(20, 2), song(32, 3)), { cutoffs: CURRENT, mismatches: [] });
 });
 
 test('a cut-off moves only as far as it must', () => {
   assert.deepEqual(best(song(12, 2)).cutoffs, { intermediate: 0.3, advanced: 0.75 }); // score 0.3
   assert.deepEqual(best(song(20, 1)).cutoffs, { intermediate: 0.51, advanced: 0.75 }); // score 0.5
   assert.deepEqual(best(song(20, 3)).cutoffs, { intermediate: 0.35, advanced: 0.5 });
+});
+
+test('of the cut-offs that fit, the pair nearest the current ones is suggested', () => {
+  const current = { intermediate: 0.45, advanced: 1 };
+  assert.deepEqual(bestCutoffs([song(0, 1)], stub, current).cutoffs, current);
 });
 
 test('intermediate stays below advanced', () => {
@@ -43,13 +49,13 @@ test('songs no cut-offs can fit are the mismatches', () => {
 
 test('the grammar raise is taken into account', () => {
   // score 10/41 says Beginner, and the connector raises it: already Intermediate, never Beginner
-  assert.deepEqual(best(song(10, 2, ' 오는데')), { cutoffs: CUTOFFS, mismatches: [] });
+  assert.deepEqual(best(song(10, 2, ' 오는데')), { cutoffs: CURRENT, mismatches: [] });
   assert.equal(best(song(10, 1, ' 오는데')).mismatches.length, 1);
 });
 
 test('a song with too little Korean does not count', () => {
   const short = { text: 'oh yeah', level: 3 };
-  assert.deepEqual(best(short, song(0, 1)), { cutoffs: CUTOFFS, mismatches: [] });
+  assert.deepEqual(best(short, song(0, 1)), { cutoffs: CURRENT, mismatches: [] });
   assert.deepEqual(best(short), { cutoffs: null, mismatches: [] });
   assert.deepEqual(best(), { cutoffs: null, mismatches: [] });
 });
@@ -78,15 +84,35 @@ test('an empty list says how to fill it in', async (t) => {
   assert.match(out, /"title".*"artist".*"level"/);
 });
 
+test('ratings that are not a list are reported as such', async (t) => {
+  for (const ratings of [{}, entry('Good One'), null, 'Good One', '']) {
+    const out = await run(t, ratings, []);
+    assert.match(out, /tools\/ratings-ko\.json is not a list/);
+    assert.match(out, /"title".*"artist".*"level"/);
+    assert.doesNotMatch(out, /No songs are rated yet/);
+  }
+});
+
 test('each song is printed with both levels, and no lyrics', async (t) => {
-  const out = await run(t, [entry('Quick One', 2)], [record('Quick One', text(0), 20)]);
-  assert.match(out, /Quick One.*Intermediate.*Beginner.*0\.05.*100% beginner words · fast/);
+  const out = await run(t, [entry('Slow One', 2)], [record('Slow One', text(0), 600)]);
+  // below 0, so Beginner whatever CUTOFFS is
+  assert.match(out, /Slow One.*Intermediate.*Beginner.*-0\.05.*100% beginner words · slow/);
   assert.doesNotMatch(out, /갑/);
 });
 
 test('the length in the ratings file wins over the service', async (t) => {
   const out = await run(t, [{ ...entry('Quick One'), durationMs: 600_000 }], [record('Quick One', text(0), 20)]);
   assert.match(out, /slow/);
+});
+
+test('a length that cannot be in milliseconds is reported', async (t) => {
+  for (const durationMs of [215, 9999, 0, -1, '215000', null]) {
+    const out = await run(t, [{ ...entry('Good One'), durationMs }], [record('Good One', text(0), 200)]);
+    assert.match(out, /Skipped entry 1 \(Good One - Nobody\): durationMs .*milliseconds/, String(durationMs));
+    assert.match(out, /No song could be rated/);
+  }
+  const shortest = await run(t, [{ ...entry('Good One'), durationMs: 10_000 }], [record('Good One', text(0), 200)]);
+  assert.match(shortest, /0 of 1 songs disagree/);
 });
 
 test('songs that cannot be rated are named, skipped and not counted', async (t) => {

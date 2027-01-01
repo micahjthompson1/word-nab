@@ -62,7 +62,8 @@ To set them from your own judgement, rate some songs in
 [`tools/ratings-ko.json`](tools/ratings-ko.json) and run
 `node tools/calibrate-levels-ko.mjs` (needs access to lrclib.net). It prints each
 song's calculated level and the cut-offs that match your ratings best, without
-changing anything.
+changing anything. Cut-offs cannot undo the one-level raise for harder grammar,
+so some ratings may never match.
 
 Names can make a song look harder than it is, and poetry easier, since simple
 words can carry difficult meanings. A song without lyrics, or with too little

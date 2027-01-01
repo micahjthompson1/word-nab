@@ -126,6 +126,21 @@ test('a word list without levels gives none', async (t) => {
   assert.equal(dictionary.level('amour'), null);
 });
 
+test('the dictionary tells a list without levels from a word without one', async (t) => {
+  const list = { 사랑: [1, ['사랑', 'noun', 'love']], 하늘: [2, ['하늘', 'noun', 'sky']] };
+  const older = await load(JSON.stringify({ words: list }), t); // as cached before levels were added
+  assert.equal(older.hasLevels, false);
+  assert.equal(older.level('사랑'), null);
+});
+
+test('a known word whose level is missing from the list has none', async (t) => {
+  const list = { 사랑: [1, ['사랑', 'noun', 'love']], 하늘: [2, ['하늘', 'noun', 'sky']] };
+  const dictionary = await load(JSON.stringify({ words: list, levels: '1' }), t);
+  assert.equal(dictionary.hasLevels, true);
+  assert.equal(dictionary.level('사랑'), 1);
+  assert.equal(dictionary.level('하늘'), null); // which rateSong counts as 3
+});
+
 // A made-up dictionary for rating songs: two-syllable nouns of each level, and 오다 "to come".
 const SYLLABLES = [...'갑곡국밥박복북숙족죽'];
 const NOUNS = SYLLABLES.flatMap((a) => SYLLABLES.map((b) => a + b));
@@ -139,7 +154,9 @@ const UNKNOWN = [...'퓨쿄튜켜'].flatMap((a) => [...'퓨쿄튜켜툐푸'].map
 
 /** The words, four to a line. */
 const lines = (words) => Array.from({ length: Math.ceil(words.length / 4) }, (_, i) => words.slice(i * 4, i * 4 + 4).join(' '));
-const rate = (text, more, cutoffs) => rateSong({ text: text.join('\n'), ...more }, stub, cutoffs);
+// Fixed cut-offs, so that changing CUTOFFS to match rated songs breaks no test.
+const FIXED = { intermediate: 0.35, advanced: 0.75 };
+const rate = (text, more, cutoffs = FIXED) => rateSong({ text: text.join('\n'), ...more }, stub, cutoffs);
 /** The length that makes a song's syllables come at this speed. */
 const at = (perMinute, text) => ({ durationMs: (text.join('').match(/[가-힣]/g).length / perMinute) * 60000 });
 
@@ -161,8 +178,13 @@ test('a known word with no level is level 3', () => {
   assert.equal(rate(lines([...EASY.slice(0, 31), '뿍뿍'])).score, 2 / 32);
 });
 
+test('the cut-offs in use are in order, and are used when no others are given', () => {
+  assert.ok(0 < CUTOFFS.intermediate && CUTOFFS.intermediate < CUTOFFS.advanced);
+  const song = { text: lines([...EASY.slice(0, 16), ...MIDDLE.slice(0, 16)]).join('\n') };
+  assert.deepEqual(rateSong(song, stub), rateSong(song, stub, CUTOFFS));
+});
+
 test('the cut-offs are reached, not only passed', () => {
-  assert.deepEqual(CUTOFFS, { intermediate: 0.35, advanced: 0.75 });
   const mixed = (middle) => lines([...EASY.slice(0, 40 - middle), ...MIDDLE.slice(0, middle)]);
   assert.equal(rate(mixed(13)).level, 1);
   assert.equal(rate(mixed(14)).level, 2);
