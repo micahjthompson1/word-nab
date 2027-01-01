@@ -107,8 +107,7 @@ main,
 }
 
 .brand img {
-  border-radius: 50%;
-  background: #fff;
+  display: block;
 }
 
 .brand-name {
