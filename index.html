@@ -9,13 +9,19 @@
        services it uses. Keeps the Spotify sign-in safe from injected scripts. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.scdn.co https://*.spotifycdn.com; connect-src 'self' https://accounts.spotify.com https://api.spotify.com https://lrclib.net https://api.lyrics.ovh https://api.mymemory.translated.net; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#1565d8">
-  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="icon" href="img/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="icon" href="img/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="img/favicon.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="./">
-      <img src="img/logo.png" alt="" width="48" height="48">
+      <picture>
+        <source srcset="img/logo-dark.svg" media="(prefers-color-scheme: dark)">
+        <img src="img/logo.svg" alt="" width="64" height="64">
+      </picture>
       <span>
         <span class="brand-name">wordNab</span>
         <span class="brand-tagline" data-learn="{language} words from the songs you play">French words from the songs you play</span>
