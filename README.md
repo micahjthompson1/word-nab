@@ -370,3 +370,5 @@ Progress is saved in the browser with the word list. "Clear list" resets it.
 
 The code is MIT licensed (see `LICENSE`). The files in `data/` are derived
 from the datasets above and are shared under CC BY-SA 4.0.
+The Sora font in `fonts/` is under the SIL Open Font License 1.1
+(see `fonts/Sora-OFL.txt`).
