@@ -56,7 +56,7 @@ export async function fetchLyrics(track) {
 /**
  * Free-text song search, for adding a song that is not in the Spotify list.
  * @param {string} query  e.g. "papaoutai stromae"
- * @returns {Promise<{ id: string, title: string, artist: string, album: string, lyrics: { status: string, text: string } }[]>}
+ * @returns {Promise<{ id: string, title: string, artist: string, album: string, durationMs?: number, lyrics: { status: string, text: string } }[]>}
  */
 export async function searchSongs(query) {
   const results = await getJson(`${LRCLIB}/search?${new URLSearchParams({ q: query })}`);
@@ -77,6 +77,7 @@ export async function searchSongs(query) {
     title: record.trackName,
     artist: record.artistName,
     album: record.albumName ?? '',
+    durationMs: record.duration ? record.duration * 1000 : undefined,
     lyrics,
   }));
 }

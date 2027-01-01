@@ -43,7 +43,22 @@
         <p class="panel-sub">Select the songs to learn from. <span data-learn="{language}">French</span> ones are selected for you. Press <strong>Lyrics</strong> to pick phrases.</p>
       </div>
 
+      <!-- Only for languages whose songs are rated (Korean). -->
+      <div class="toolbar level-toolbar" id="level-toolbar" hidden>
+        <label>
+          <span>Level</span>
+          <select id="level-filter" autocomplete="off">
+            <option value="all">All levels</option>
+            <option value="1">Beginner</option>
+            <option value="2">Intermediate</option>
+            <option value="3">Advanced</option>
+            <option value="0">Not rated</option>
+          </select>
+        </label>
+      </div>
+
       <p class="status" id="songs-status" role="status"></p>
+      <p class="status" id="level-empty" role="status"></p>
       <ul class="tracks" id="tracks"></ul>
 
       <div class="panel-actions">

@@ -17,6 +17,7 @@ import { grammarIn as koreanGrammar } from './grammar-ko.js';
 import { spanish } from './lang-es.js';
 import { french } from './lang-fr.js';
 import { korean } from './lang-ko.js';
+import { rateSong } from './level-ko.js';
 import { PHRASES as SPANISH_PHRASES } from './phrases-es.js';
 import { PHRASES } from './phrases-fr.js';
 
@@ -36,6 +37,8 @@ import { PHRASES } from './phrases-fr.js';
  *   phrases are not offered. An empty list means phrases are only picked by hand
  * @property {((word: object) => { pattern: string, meaning: string, literally?: string }[])|null} grammar
  *   finds the grammar patterns a saved word is part of in its line; null where not offered
+ * @property {typeof rateSong|null} rate  says how hard a song's lyrics are to study (level-ko.js);
+ *   null where songs are not rated
  */
 
 /** @type {Record<string, Edition>} */
@@ -51,6 +54,7 @@ const EDITIONS = {
     functions: frenchFunctions,
     phrases: PHRASES,
     grammar: null,
+    rate: null,
   },
   es: {
     id: 'es',
@@ -63,6 +67,7 @@ const EDITIONS = {
     functions: spanishFunctions,
     phrases: SPANISH_PHRASES,
     grammar: null,
+    rate: null,
   },
   ko: {
     id: 'ko',
@@ -75,6 +80,7 @@ const EDITIONS = {
     functions: null,
     phrases: [],
     grammar: koreanGrammar,
+    rate: rateSong,
   },
   en: {
     id: 'en',
@@ -87,6 +93,7 @@ const EDITIONS = {
     functions: null,
     phrases: null,
     grammar: null,
+    rate: null,
   },
 };
 
