@@ -1087,3 +1087,76 @@ mark {
 .save-phrase:hover {
   color: var(--accent);
 }
+
+/* ---- song levels (Korean) ---- */
+
+/* The reason is a second row under the title and artist. */
+.track.rated label {
+  row-gap: 0;
+}
+
+.track.rated label > input {
+  grid-area: 1 / 1 / span 2;
+}
+
+.track.rated .cover {
+  grid-area: 1 / 2 / span 2;
+}
+
+.track.rated .track-text {
+  grid-area: 1 / 3;
+}
+
+.track.rated label > .badge {
+  grid-area: 1 / 4 / span 2;
+}
+
+.track-reason {
+  grid-area: 2 / 3;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* A badge that opens a list, so it is drawn in the ink of a control. */
+.badge.level {
+  flex: none;
+  width: 8.5rem;
+  min-height: 1.9rem;
+  margin-inline: 2px 6px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.badge.level.none {
+  color: var(--muted);
+}
+
+.badge.level:hover {
+  border-color: var(--accent);
+}
+
+/* On phones the level and "Lyrics" go under the song, in line with its title. */
+@media (max-width: 640px) {
+  .track.rated {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding-bottom: 6px;
+  }
+
+  .track.rated label {
+    flex-basis: 100%;
+    padding-bottom: 4px;
+  }
+
+  .track.rated label > .badge {
+    grid-row-end: 2;
+  }
+
+  .track-reason {
+    grid-column-end: -1;
+  }
+
+  .badge.level {
+    margin-left: 94px;
+  }
+}

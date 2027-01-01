@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { pickEdition } from '../js/edition.js';
 import { grammarIn, grammarLevels } from '../js/grammar-ko.js';
 import { CUTOFFS, rateSong } from '../js/level-ko.js';
+import { searchSongs } from '../js/lyrics.js';
 
 const json = (file) => readFileSync(new URL(`../data/${file}`, import.meta.url), 'utf8');
 const { meta, words, levels } = JSON.parse(json('words.ko.json'));
@@ -322,4 +323,68 @@ test('too little Korean gives no level', () => {
 test('only the Korean edition rates songs', () => {
   assert.equal(pickEdition('ko').rate, rateSong);
   for (const id of ['fr', 'es', 'en']) assert.equal(pickEdition(id).rate, null, id);
+});
+
+/** A localStorage that lasts for one test. */
+function stubStorage(t) {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const items = new Map();
+  const value = {
+    getItem: (key) => items.get(key) ?? null,
+    setItem: (key, text) => items.set(key, text),
+    removeItem: (key) => items.delete(key),
+  };
+  Object.defineProperty(globalThis, 'localStorage', { value, configurable: true, writable: true });
+  t.after(() => {
+    if (before) Object.defineProperty(globalThis, 'localStorage', before);
+    else delete globalThis.localStorage;
+  });
+  return items;
+}
+
+let visits = 0;
+/** song-levels.js as the next visit loads it, with only what was stored. */
+const nextVisit = () => import(`../js/song-levels.js?visit=${++visits}`);
+
+test('a level chosen by hand is kept until it is cleared', async (t) => {
+  const items = stubStorage(t);
+  const song = { artist: 'Nobody', title: 'Test Song' };
+  const first = await nextVisit();
+  assert.equal(first.chosenLevel(song), null);
+  first.chooseLevel(song, 3);
+  assert.equal(first.chosenLevel(song), 3);
+  assert.deepEqual([...items.keys()], ['wordnab.levels']);
+
+  const second = await nextVisit();
+  assert.equal(second.chosenLevel(song), 3);
+  assert.equal(second.chosenLevel({ artist: 'Nobody', title: 'Another' }), null);
+  second.chooseLevel(song, null);
+  assert.equal(second.chosenLevel(song), null);
+  assert.equal((await nextVisit()).chosenLevel(song), null);
+});
+
+test('capitals do not make it a different song', async (t) => {
+  stubStorage(t);
+  const { chosenLevel, chooseLevel } = await nextVisit();
+  chooseLevel({ artist: 'NOBODY', title: 'Test Song' }, 1);
+  assert.equal(chosenLevel({ artist: 'Nobody', title: 'test song' }), 1);
+});
+
+test('stored levels that make no sense are ignored', async (t) => {
+  const items = stubStorage(t);
+  const song = { artist: 'Nobody', title: 'Test Song' };
+  (await nextVisit()).chooseLevel(song, 2);
+  const [name] = items.keys();
+  for (const stored of ['null', '[]', '"2"', '{"nobody|test song":7}']) {
+    items.set(name, stored);
+    assert.equal((await nextVisit()).chosenLevel(song), null, stored);
+  }
+});
+
+test('a song found by search has its length', async (t) => {
+  const record = { id: 1, trackName: 'Test Song', artistName: 'Nobody', plainLyrics: 'a line for the test' };
+  const records = [{ ...record, duration: 215 }, { ...record, id: 2, plainLyrics: 'another line for it' }];
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify(records)));
+  const songs = await searchSongs('test song');
+  assert.deepEqual(songs.map((song) => song.durationMs), [215000, undefined]);
 });

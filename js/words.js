@@ -134,7 +134,8 @@ export function clearWords() {
   persist();
 }
 
-const songKey = (track) => `${track.artist}|${track.title}`.toLowerCase();
+/** One song, whatever its capitals. */
+export const songKey = (track) => `${track.artist}|${track.title}`.toLowerCase();
 
 /** Has this song already been through "Add words"? */
 export function isSongDone(track) {
