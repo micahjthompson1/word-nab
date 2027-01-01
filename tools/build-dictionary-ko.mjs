@@ -49,6 +49,10 @@ const UNGRADED_BUT_BASIC = 2000; // 너 (you) has no level, but is this frequent
 const EVERYDAY_MIN_COUNT = 40; // slang barely appears in subtitles
 const SCREEN_WEIGHT = 0.1;
 
+// A word the dictionary does not grade gets its learner level from how common it is.
+const LEVEL_1_RANK = 1000;
+const LEVEL_2_RANK = 3000;
+
 const everyday = new Set([...EVERYDAY, ...Object.keys(SLANG)]);
 const screen = new Set(SCREEN);
 
@@ -99,19 +103,21 @@ async function main() {
   const score = new Map([...kept].map((word) => [word, commonness(word, counts.get(word) ?? 0, levels)]));
 
   const words = {};
+  let learner = ''; // one level per word, in order of rank
   let rank = 0;
   for (const word of [...kept].sort((a, b) => score.get(b) - score.get(a) || a.localeCompare(b, 'ko'))) {
     const [main, ...others] = byWord.get(word);
     const second = others.find((e) => e.level <= 2 && e.meaning !== main.meaning);
     const sense = (e) => [word, e.pos, e.meaning, null];
     words[word] = second ? [++rank, sense(main), sense(second)] : [++rank, sense(main)];
+    learner += learnerLevel(word, rank, levels);
   }
 
   const meta = {
     language: 'ko',
     target: 'en',
     count: rank,
-    format: 'words[dictionaryForm] = [rank, [dictionaryForm, partOfSpeech, meaning, null], …second meaning]',
+    format: 'words[dictionaryForm] = [rank, [dictionaryForm, partOfSpeech, meaning, null], …second meaning]; levels[rank - 1] = learner level, 1 (beginner) to 3',
     sources: [
       'Basic Korean Dictionary (krdict.korean.go.kr), National Institute of Korean Language — CC BY-SA 2.0 KR',
       'FrequencyWords ko_full, from OpenSubtitles 2018 (github.com/hermitdave/FrequencyWords) — CC BY-SA 4.0',
@@ -119,7 +125,7 @@ async function main() {
     license: 'CC BY-SA 4.0',
   };
   mkdirSync(dirname(OUT), { recursive: true });
-  writeFileSync(OUT, JSON.stringify({ meta, words }) + '\n');
+  writeFileSync(OUT, JSON.stringify({ meta, words, levels: learner }) + '\n');
   const total = spellings.reduce((sum, [, n]) => sum + Number(n), 0);
   const read = spellings.reduce((sum, [word, n]) => sum + (hits(word, kept).length ? Number(n) : 0), 0);
   console.log(`${rank} words written to ${OUT}. They cover ${((100 * read) / total).toFixed(1)}% of the subtitle text.`);
@@ -132,15 +138,31 @@ async function main() {
 
 /** A word's subtitle count, corrected towards everyday talk. */
 function commonness(word, n, levels) {
-  // The dictionary grades 공부 but not 공부하다, which is just as basic.
-  const noun = word.replace(/(하다|되다)$/, '');
-  const level = Math.min(levels.get(word) ?? 4, levels.get(noun) ?? 4);
+  const noun = nounOf(word);
+  const level = officialLevel(word, levels);
   const weight = level === 4 && n >= UNGRADED_BUT_BASIC ? LEVEL_WEIGHT[1] : LEVEL_WEIGHT[level];
   if (everyday.has(word)) {
     const count = Math.max(n, EVERYDAY_MIN_COUNT);
     return Math.min(count * EVERYDAY_WEIGHT, count + EVERYDAY_MAX_BONUS) * weight;
   }
   return n * weight * (screen.has(word) || screen.has(noun) ? SCREEN_WEIGHT : 1);
+}
+
+/** How hard a word is for a learner: 1 (beginner), 2 (intermediate) or 3 (advanced). */
+function learnerLevel(word, rank, levels) {
+  const level = officialLevel(word, levels);
+  if (level < 4) return level;
+  return rank <= LEVEL_1_RANK ? 1 : rank <= LEVEL_2_RANK ? 2 : 3;
+}
+
+/** The dictionary's grade for a word, 1 to 3, or 4 if it has none. */
+function officialLevel(word, levels) {
+  // The dictionary grades 공부 but not 공부하다, which is just as basic.
+  return Math.min(levels.get(word) ?? 4, levels.get(nounOf(word)) ?? 4);
+}
+
+function nounOf(word) {
+  return word.replace(/(하다|되다)$/, '');
 }
 
 function hits(spelling, list) {

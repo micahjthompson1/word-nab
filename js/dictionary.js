@@ -13,8 +13,9 @@ const loading = new Map(); // word-list file → Promise of its dictionary
 
 /**
  * @param {string} native  the language the meanings are in (one of EDITION.natives)
- * @returns {Promise<{ size: number, has(key: string): boolean, get(key: string, use?: { line: string, start: number }): WordInfo|null }>}
+ * @returns {Promise<{ size: number, has(key: string): boolean, get(key: string, use?: { line: string, start: number }): WordInfo|null, level(key: string): 1|2|3|null }>}
  *   get — with `use`, the meaning is the one the word has in that lyric line
+ *   level — how hard the word is for a learner, 1 to 3; null for an unknown word, or where the list has no levels
  *
  * @typedef {{ rank: number, meaning: string, note: string, also: string, spelling: string|null, readings: Reading[] }} WordInfo
  *   rank     — 1 is the most common word in the language
@@ -34,10 +35,11 @@ export function loadDictionary(native = EDITION.natives[0]) {
       if (!response.ok) throw new Error(`Word list failed to load (${response.status})`);
       return response.json();
     })
-    .then(({ words }) => ({
+    .then(({ words, levels }) => ({
       size: Object.keys(words).length,
       has: (key) => Object.hasOwn(words, key),
       get: (key, use) => (Object.hasOwn(words, key) ? describe(key, words[key], use) : null),
+      level: (key) => (levels && Object.hasOwn(words, key) ? Number(levels[words[key][0] - 1]) : null),
     }))
     .catch((error) => {
       loading.delete(file); // allow a retry
