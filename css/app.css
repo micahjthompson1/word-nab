@@ -570,6 +570,23 @@ mark {
   color: var(--muted);
 }
 
+.grammar {
+  font-size: 0.85rem;
+}
+
+.word-context .grammar {
+  margin-top: 4px;
+}
+
+.grammar-pattern {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.grammar-literally {
+  color: var(--muted);
+}
+
 .song {
   color: var(--muted);
   font-size: 0.8rem;

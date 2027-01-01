@@ -3,7 +3,7 @@
 import { CONFIG } from './config.js';
 import { toCsv } from './csv.js';
 import { loadDictionary } from './dictionary.js';
-import { h, markedLine, setStatus, speakButton } from './dom.js';
+import { grammarNotes, h, markedLine, setStatus, speakButton } from './dom.js';
 import { CHOICES, EDITION, LANGUAGES, LEARNING, chooseEdition } from './edition.js';
 import * as flashcards from './flashcards.js';
 import { fetchLyrics, searchSongs } from './lyrics.js';
@@ -948,6 +948,7 @@ function wordRow(word) {
       word.english
         ? h('p', { class: 'line-en', lang: own }, word.english)
         : h('button', { class: 'link translate', type: 'button' }, 'Translate line'),
+      grammarNotes(word),
       h('p', { class: 'song' }, word.artist ? `${word.song} — ${word.artist}` : word.song),
       CATALOGUE &&
         word.kind !== 'phrase' &&

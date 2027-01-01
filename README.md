@@ -182,6 +182,11 @@ meanings, song words and words to leave out are in
 [`tools/overrides-ko.mjs`](tools/overrides-ko.mjs); edit that file when a meaning
 looks wrong, then rebuild.
 
+Some words mean something else inside a grammar pattern: *모르다* is "not to
+know", but *-(으)ㄹ지도 모르다* is "might". When a word's lyric line uses such a
+pattern, the word list and the back of the flashcard say so. The patterns are a
+hand-written list in [`js/grammar-ko.js`](js/grammar-ko.js); add to it there.
+
 Korean has no lists by language function and no built-in phrases yet. Phrases
 can be picked by hand.
 

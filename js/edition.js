@@ -13,6 +13,7 @@
 import { english } from './lang-en.js';
 import { spanishFunctions } from './functions-es.js';
 import { frenchFunctions } from './functions-fr.js';
+import { grammarIn as koreanGrammar } from './grammar-ko.js';
 import { spanish } from './lang-es.js';
 import { french } from './lang-fr.js';
 import { korean } from './lang-ko.js';
@@ -33,6 +34,8 @@ import { PHRASES } from './phrases-fr.js';
  *   sorts words into lists by what they do in a song (expressive, narrate, …); null where not offered
  * @property {object[]|null} phrases  built-in phrases found in songs (phrases-fr.js); null where
  *   phrases are not offered. An empty list means phrases are only picked by hand
+ * @property {((word: object) => { pattern: string, meaning: string, literally?: string }[])|null} grammar
+ *   finds the grammar patterns a saved word is part of in its line; null where not offered
  */
 
 /** @type {Record<string, Edition>} */
@@ -47,6 +50,7 @@ const EDITIONS = {
     wordList: () => 'data/words.fr.json',
     functions: frenchFunctions,
     phrases: PHRASES,
+    grammar: null,
   },
   es: {
     id: 'es',
@@ -58,6 +62,7 @@ const EDITIONS = {
     wordList: () => 'data/words.es.json',
     functions: spanishFunctions,
     phrases: SPANISH_PHRASES,
+    grammar: null,
   },
   ko: {
     id: 'ko',
@@ -69,6 +74,7 @@ const EDITIONS = {
     wordList: () => 'data/words.ko.json',
     functions: null,
     phrases: [],
+    grammar: koreanGrammar,
   },
   en: {
     id: 'en',
@@ -80,6 +86,7 @@ const EDITIONS = {
     wordList: (native) => `data/words.en-${native}.json`,
     functions: null,
     phrases: null,
+    grammar: null,
   },
 };
 
