@@ -72,7 +72,13 @@ const PATTERNS = [
 ].map(compile);
 
 // Nouns spelled like a verb with -(으)면. 가면 (mask, or "if you go") could be either.
-const MYEON_NOUNS = `(?:라|컵라|가|내|이|수|대|외|지|표|도|초|구|체|서|세|해|쫄|[가-힣]*화)면(?:은)?${END}`;
+const MYEON_NOUNS = `(?:라|컵라|신라|사|가|내|이|수|대|외|지|표|도|초|구|체|서|세|해|쫄|[가-힣]*화)면(?:은)?${END}`;
+
+// Whole words ending in 데 that are not -(으)ㄴ데: 가운데 "middle", 그런데 "by the way", 몇 군데 "a few places".
+const DE_WORDS = `(?:그런|이런|저런|근|한|딴|[가-힣]*가운|[가-힣]*군)데(?:요|도)?${END}`;
+
+// Common verbs that take -다가, whole where the last syllable alone could end a noun.
+const DAGA_VERBS = '만나|떠나|지나|끝나|어나|지내|보내|흐르|부르|모르|오르|마르|마시|헤매|멈추|춤추|들|쓰|쉬|뛰';
 
 // Connectors, read only by grammarLevels: they change no word's meaning, so no card notes them.
 // Where a spelling could be something else, the match is left out.
@@ -80,10 +86,11 @@ const CONNECTORS = [
   // the whole word is taken, so that a noun can be told by how it starts
   { pattern: '-(으)면', level: 1, find: `(?:^|[^가-힣])(?!${MYEON_NOUNS})[가-힣]*(?:${OPEN}|${L}|${SS})면(?:은|요|야)?${END}` },
   { pattern: '-(으)니까', level: 1, find: `(?:${OPEN}|${SS})니[까깐](?:는|요)?${END}` },
-  { pattern: '-는데', level: 2, find: `[가-힣]는데(?:요|도)?${END}` },
+  // also written on to an adjective or 이다: 좋은데, 인데. A separate 데 is "place": 아픈 데
+  { pattern: '-는데', level: 2, find: `(?:^|[^가-힣])(?!${DE_WORDS})[가-힣]*${N}데(?:요|도)?${END}` },
   { pattern: '-(으)면서', level: 2, find: `(?:${OPEN}|${L}|${SS})면서(?:도|요)?${END}` },
   // only after common verbs: 바다가, 수다가 are nouns, and 다가와 is "to come closer"
-  { pattern: '-다가', level: 2, find: `(?:${SS}|[하가오보자살울웃걷먹듣놀주서러리치])다가(?:도)?${END}` },
+  { pattern: '-다가', level: 2, find: `(?:${SS}|[하가오보자살울웃걷먹듣놀주서러리치]|${DAGA_VERBS})다가(?:도)?${END}` },
   { pattern: '-던', level: 2, find: `(?![런모])[가-힣]던${END}` },
   { pattern: '-자마자', level: 2, find: `[가-힣]자마자${END}` },
   // not after ㄴ or ㄹ (올 듯, 하는듯 "seems"), nor in 따듯, 뿌듯, 빠듯
