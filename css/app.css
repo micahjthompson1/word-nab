@@ -8,6 +8,8 @@
   --muted: #5a6b84;
   --line: #dbe3ee;
   --accent: #1565d8;
+  --brand-word: #0e1a30;
+  --brand-nab: #1565d8;
   --accent-ink: #ffffff;
   --accent-soft: #e4eeff;
   --mark: #ffe9a8;
@@ -39,6 +41,8 @@
     --muted: #94a3bb;
     --line: #233149;
     --accent: #6aaeff;
+    --brand-word: #ffffff;
+    --brand-nab: #6aaeff;
     --accent-ink: #06203f;
     --accent-soft: #16294a;
     --mark: #5a4700;
@@ -110,15 +114,28 @@ main,
   display: block;
 }
 
+/* The name is set as in the logo: same font, weight, spacing and colours. */
+@font-face {
+  font-family: Sora;
+  src: url("../fonts/sora.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
 .brand-name {
   display: block;
-  font: 600 1.6rem/1.1 var(--serif);
-  letter-spacing: -0.01em;
+  color: var(--brand-word);
+  font: 700 1.6rem/1.2 Sora, var(--sans);
+  letter-spacing: -0.02em;
+}
+
+.brand-nab {
+  color: var(--brand-nab);
 }
 
 .brand-edition {
-  color: var(--accent);
-  font-style: italic;
+  color: var(--muted);
+  font-weight: 400;
 }
 
 .brand-tagline {
