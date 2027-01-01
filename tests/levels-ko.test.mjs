@@ -269,6 +269,42 @@ test('more sung sounds are ad-libs, unless they are words', () => {
   for (const word of ['따라', '비두', '두두']) assert.equal(scoreWith(word, [word]), 2 / 32, word);
 });
 
+test('particles on an English word are not words', () => {
+  const english = 'love처럼 Seoul에서 style로 you에게 you와 baby가 Mr.처럼 lovin\'에 lovin’에';
+  assert.equal(scoreWith(english, ['오다', '가다']), 0);
+  assert.equal(scoreWith('love 가', ['가다']), 2 / 32);
+  // nor do they make a line Korean enough to count
+  assert.equal(rate([...lines(EASY.slice(0, 20)), 'love처럼']).level, null);
+});
+
+test('ad-lib lines do not thin out the harder grammar', () => {
+  assert.equal(rate([...withConnector(2), '우우', '라라라']).level, 2);
+});
+
+test('ad-lib lines do not make a song repetitive', () => {
+  const song = lines(EASY.slice(0, 32));
+  assert.equal(rate([...song, ...Array(8).fill('우우')]).reason, '100% beginner words');
+});
+
+test('ad-lib lines do not make up the Korean a song needs', () => {
+  for (const line of ['우우 yeah', '아아', '텐데', 'love처럼']) {
+    assert.equal(rate([...lines(EASY.slice(0, 20)), line]).level, null, line);
+  }
+});
+
+test('ad-lib syllables still count towards the speed', () => {
+  const song = lines(EASY.slice(0, 32));
+  const sung = [...song, ...Array(8).fill('우우우우우우우우')];
+  assert.match(rate(sung, at(201, sung)).reason, /fast/);
+});
+
+test('lines that differ only in punctuation and spacing are the same line', () => {
+  const song = lines(EASY.slice(0, 32));
+  const again = song.map((line) => `${line.replace(' ', '')}!`);
+  assert.match(rate([...song, ...again]).reason, /repetitive/);
+  assert.equal(rate([...lines(EASY.slice(0, 20)), `${lines(EASY.slice(0, 20))[0]}...`]).level, null);
+});
+
 test('one unknown word with different particles counts once', () => {
   assert.equal(rate(lines([...EASY.slice(0, 30), '윤슬이', '윤슬을'])).score, 2 / 31);
 });
