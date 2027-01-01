@@ -45,6 +45,24 @@ There is no server, database, queue or API key, so it costs nothing to host.
 | Pronunciation | — | The browser's built-in voice |
 | Flashcards | — | Spaced repetition in the browser |
 
+## Song levels (Korean)
+
+Each Korean song is labelled **Beginner**, **Intermediate** or **Advanced**, and
+the list can be filtered by level. A level says how hard the lyrics are to
+study, not how hard the song is to follow by ear: a fast song with simple words
+is still Beginner.
+
+The words set the level, going by the learner levels of the National Institute
+of Korean Language; a word that is not in the word list counts as hard. Frequent
+harder grammar can raise it by one, and speed and repetition only settle a song
+close to a cut-off. The cut-offs are provisional: change `CUTOFFS` in
+[`js/level-ko.js`](js/level-ko.js).
+
+Names can make a song look harder than it is, and poetry easier, since simple
+words can carry difficult meanings. A song without lyrics, or with too little
+Korean, is not rated. Any label can be changed; your choice is saved in that
+browser only.
+
 ## Run it on your computer
 
 Needs [Node.js](https://nodejs.org) 22.13 or newer. Nothing to install.

@@ -30,6 +30,9 @@ const el = {
   native: $('native'), // only on pages that offer a choice of language
   songsStatus: $('songs-status'),
   tracks: $('tracks'),
+  // Only where songs are rated.
+  levelFilter: EDITION.rate ? $('level-filter') : null,
+  levelEmpty: $('level-empty'),
   addWords: $('add-words'),
   selectAll: $('select-all'),
   songSearch: $('song-search'),
@@ -114,6 +117,7 @@ async function start() {
   el.hide.value = String(state.prefs.hide);
   renderLearning();
   renderNativePicker();
+  if (el.levelFilter) $('level-toolbar').hidden = false;
   bindEvents();
   flashcards.init({ deck: shownWords, native: () => state.prefs.native, onClose: renderWords });
   renderWords();
@@ -135,6 +139,7 @@ function bindEvents() {
   el.songSearch.addEventListener('submit', onSongSearch);
   el.tracks.addEventListener('change', onTrackToggle);
   el.tracks.addEventListener('change', onLevelChange);
+  el.levelFilter?.addEventListener('change', renderTracks);
 
   el.sort.addEventListener('change', () => updatePrefs({ sort: el.sort.value }));
   el.hide.addEventListener('change', () => updatePrefs({ hide: Number(el.hide.value) }));
@@ -317,11 +322,25 @@ async function rateSongs() {
     rateTrack(track);
     if (track.rating) updateTrackRow(track);
   }
+  updateAddButton();
 }
 
 /** The level a song is listed under: the one chosen by hand, or else the calculated one. */
 function levelOf(track) {
   return chosenLevel(track) ?? track.rating?.level ?? null;
+}
+
+/** Whether the level filter lets a song be listed. "Not rated" (0) is every song without a level. */
+function isListed(track) {
+  const wanted = el.levelFilter?.value ?? 'all';
+  return wanted === 'all' || (levelOf(track) ?? 0) === Number(wanted);
+}
+
+/** Go back to all levels if the filter would hide any of these songs. */
+function reveal(tracks) {
+  if (tracks.every(isListed)) return;
+  el.levelFilter.value = 'all';
+  renderTracks();
 }
 
 function isLearnable(track) {
@@ -356,8 +375,12 @@ async function onSongSearch(event) {
   state.tracks.unshift(...found);
   el.songQuery.value = '';
   setStatus(el.songsStatus, '');
+  // Including songs the search found that were listed already.
+  const results = new Set(songs.map((song) => song.id));
+  const listed = state.tracks.filter((track) => results.has(track.id));
   renderTracks();
-  rateSongs();
+  reveal(listed);
+  rateSongs().then(() => reveal(listed)); // again if the word list was still to load
 }
 
 function onTrackToggle(event) {
@@ -377,6 +400,7 @@ function onLevelChange(event) {
   chooseLevel(track, Number(select.value) || null);
   // The same song can be listed twice: from Spotify and from a search.
   for (const other of state.tracks) if (wordList.songKey(other) === wordList.songKey(track)) updateTrackRow(other);
+  updateAddButton();
 }
 
 function renderTracks() {
@@ -394,7 +418,9 @@ function updateTrackRow(track) {
   const control = old.contains(document.activeElement) && ['input', '.level', '.lyrics-open'].find((s) => document.activeElement.matches(s));
   const row = trackRow(track);
   old.replaceWith(row);
-  if (control) row.querySelector(control)?.focus({ preventScroll: true });
+  // A row the level filter now hides cannot have the keyboard.
+  if (control && row.hidden) el.levelFilter.focus();
+  else if (control) row.querySelector(control)?.focus({ preventScroll: true });
 }
 
 function trackRow(track) {
@@ -402,7 +428,7 @@ function trackRow(track) {
   const badge = trackBadge(track);
   return h(
     'li',
-    { class: track.rating ? 'track rated' : 'track', dataset: { id: track.id } },
+    { class: track.rating ? 'track rated' : 'track', hidden: !isListed(track), dataset: { id: track.id } },
     h(
       'label',
       {},
@@ -480,8 +506,9 @@ function trackBadge(track) {
   return { kind: isLearnable(track) ? 'match' : 'other', text };
 }
 
+// Songs the level filter hides keep their ticks, but nothing is done with them.
 function selectedTracks() {
-  return state.tracks.filter((track) => track.selected && track.lyrics?.status === 'found');
+  return state.tracks.filter((track) => track.selected && track.lyrics?.status === 'found' && isListed(track));
 }
 
 function updateAddButton() {
@@ -489,6 +516,15 @@ function updateAddButton() {
   el.addWords.disabled = count === 0;
   el.addWords.textContent = count ? `Add words from ${count} ${count === 1 ? 'song' : 'songs'}` : 'Add words';
   updateSelectAllButton();
+  updateLevelEmpty();
+}
+
+function updateLevelEmpty() {
+  if (!el.levelFilter) return;
+  const none = state.tracks.length > 0 && !state.tracks.some(isListed);
+  el.tracks.hidden = none;
+  const text = none ? 'No songs at this level.' : '';
+  if (el.levelEmpty.textContent !== text) setStatus(el.levelEmpty, text);
 }
 
 // The songs "Select all" picks: the same ones selected automatically when
@@ -496,7 +532,7 @@ function updateAddButton() {
 // added on an earlier visit.
 function selectAllTracks() {
   return state.tracks.filter(
-    (track) => track.lyrics?.status === 'found' && isLearnable(track) && !wordList.isSongDone(track),
+    (track) => track.lyrics?.status === 'found' && isLearnable(track) && !wordList.isSongDone(track) && isListed(track),
   );
 }
 
@@ -517,7 +553,7 @@ function toggleSelectAll() {
   const mode = selectAllMode();
   if (!mode) return;
   if (mode === 'select') for (const track of selectAllTracks()) track.selected = true;
-  else for (const track of state.tracks) track.selected = false;
+  else for (const track of state.tracks.filter(isListed)) track.selected = false;
   for (const input of el.tracks.querySelectorAll('.track input[type="checkbox"]')) {
     const track = state.tracks.find((t) => t.id === input.closest('.track').dataset.id);
     input.checked = Boolean(track?.selected && track.lyrics?.status === 'found');

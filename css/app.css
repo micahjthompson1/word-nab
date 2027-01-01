@@ -315,7 +315,8 @@ h2 {
   cursor: pointer;
 }
 
-.track + .track {
+/* Every row after the first one shown (the level filter hides rows). */
+.track:not([hidden]) ~ .track {
   border-top: 1px solid var(--line);
 }
 
@@ -409,6 +410,10 @@ h2 {
 .song-search input {
   flex: 1;
   min-width: 0;
+}
+
+.level-toolbar {
+  margin-bottom: 12px;
 }
 
 /* ---- word list ---- */
