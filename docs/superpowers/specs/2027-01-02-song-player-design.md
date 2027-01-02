@@ -1,6 +1,8 @@
 # Song player — design
 
-Status: waiting for the owner's approval.
+Status: **not built** (2027-01-02). Spotify's developer policy does not allow combining its content with song lyrics, and
+playing songs beside them would add to that. Each song links to Spotify instead. Its branding rules also forbid playback
+controls on top of cover pictures, as proposed below.
 
 **Goal:** play a song inside wordNab while studying its words, without switching to Spotify. The owner mostly uses the
 app on an iPhone and has Spotify Premium.
@@ -50,7 +52,5 @@ player, or playing having moved to another device.
 
 **Not included:** highlighting lyrics in time with the music, jumping to a line, playlists or a queue, volume (the phone's
 buttons do that), and playing without Premium.
-
-**Also:** delete the `play-test` folder, and update the README (permissions, Premium, how playing works).
 
 **Left to the builder:** exact look, wording of messages, and how closely a searched song must match.

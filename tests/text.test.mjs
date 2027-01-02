@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 import { toCsv } from '../js/csv.js';
 import { simplifyTitle } from '../js/lyrics.js';
-import { codeChallenge } from '../js/spotify.js';
+import { codeChallenge, songLink } from '../js/spotify.js';
 import { cleanLines, detectLanguage, extractWords, wordsInLine } from '../js/text.js';
 
 const { words } = JSON.parse(readFileSync(new URL('../data/words.fr.json', import.meta.url), 'utf8'));
@@ -111,4 +111,15 @@ test('MyMemory answers for a different sentence are not used as the translation'
   assert.equal(pickMyMemoryMatch(data, line), "And in the noise, I run and I'm afraid");
   assert.equal(pickMyMemoryMatch({ matches: [data.matches[0]] }, line), null);
   assert.equal(pickMyMemoryMatch({ matches: [{ ...data.matches[1], segment: 'Je danse' }] }, line), null);
+});
+
+test('a song from Spotify links to itself, and a song found by search to a Spotify search', () => {
+  assert.equal(
+    songLink({ id: '3n3Ppam7vgaVa1iaRUc9Lp', title: 'Papaoutai', artist: 'Stromae' }),
+    'https://open.spotify.com/track/3n3Ppam7vgaVa1iaRUc9Lp',
+  );
+  assert.equal(
+    songLink({ id: 'lrclib:12', manual: true, title: 'Où va le monde? / Live', artist: '아이유' }),
+    `https://open.spotify.com/search/${encodeURIComponent('Où va le monde? / Live 아이유')}`,
+  );
 });

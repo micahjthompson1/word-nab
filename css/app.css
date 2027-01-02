@@ -987,6 +987,26 @@ mark {
   padding-inline: 10px;
 }
 
+.spotify-open {
+  flex: none;
+  padding: 10px 6px;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+/* On phones the controls go under the song, leaving the title room. */
+@media (max-width: 640px) {
+  .track {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .track label {
+    flex-basis: 100%;
+    padding-bottom: 0;
+  }
+}
+
 .word.phrase .word-fr {
   font-size: 1.1rem;
 }
@@ -1153,7 +1173,7 @@ mark {
   }
 }
 
-/* On phones the level and "Lyrics" go under the song, in line with its title. */
+/* On phones the level and "Lyrics" go under the song. */
 @media (max-width: 640px) {
   .track.rated {
     flex-wrap: wrap;
@@ -1175,6 +1195,11 @@ mark {
   }
 
   .badge.level {
-    margin-left: 94px;
+    margin-left: 6px;
+  }
+
+  /* There is only room for the name beside the level. */
+  .track.rated .spotify-verb {
+    display: none;
   }
 }

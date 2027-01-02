@@ -460,6 +460,23 @@ function trackRow(track) {
     CATALOGUE &&
       usable &&
       h('button', { class: 'button quiet lyrics-open', type: 'button', title: 'Read the lyrics and pick phrases' }, 'Lyrics'),
+    spotifyLink(track),
+  );
+}
+
+function spotifyLink(track) {
+  const verb = track.manual ? 'Find in' : 'Open in';
+  return h(
+    'a',
+    {
+      class: 'link spotify-open',
+      href: spotify.songLink(track),
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      'aria-label': `${verb} Spotify: ${track.title}`,
+    },
+    h('span', { class: 'spotify-verb' }, `${verb} `),
+    'Spotify',
   );
 }
 
