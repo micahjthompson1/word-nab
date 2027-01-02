@@ -347,9 +347,8 @@ async function translate(event) {
 function renderVoices() {
   const voices = speech.voices();
   el.voiceRow.hidden = voices.length < 2;
-  el.voice.replaceChildren(
-    ...voices.map((voice) => h('option', { value: voice.voiceURI }, `${voice.name} (${voice.lang.replace('_', '-')})`)),
-  );
+  const labels = speech.voiceLabels(voices);
+  el.voice.replaceChildren(...voices.map((voice, i) => h('option', { value: voice.voiceURI }, labels[i])));
   const current = speech.currentVoice();
   if (current) el.voice.value = current.voiceURI;
 }

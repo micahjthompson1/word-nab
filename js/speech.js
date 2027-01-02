@@ -25,34 +25,63 @@ let cancelledAt = -Infinity;
 const NOVELTY =
   /^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|wobble|fred|good news|jester|junior|kathy|organ|ralph|superstar|trinoids|whisper|zarvox)\b/i;
 
+// Apple can give every version of a voice the same name ("Yuna") and tell them
+// apart only in the ID, such as "com.apple.voice.enhanced.ko-KR.Yuna".
+const describe = (voice) => `${voice.name} ${voice.voiceURI ?? ''}`;
+const tagOf = (voice) => voice.lang.replace('_', '-');
+
 /**
  * How good a voice is for hearing the language: higher is better, -Infinity
  * for a voice in another language. The standard accent (France for French,
  * the United States for English) comes first, then voice quality.
- * @param {{ name: string, lang: string }} voice
+ * @param {{ name: string, lang: string, voiceURI?: string }} voice
  * @param {string} [accent]  the preferred accent, such as "fr-FR"
  */
 export function voiceScore(voice, accent = LEARNING.speech) {
-  const lang = voice.lang.replace('_', '-').toLowerCase();
+  const lang = tagOf(voice).toLowerCase();
   if (!lang.startsWith(accent.slice(0, 2).toLowerCase())) return -Infinity;
   let score = lang === accent.toLowerCase() ? 30 : 0;
-  if (/premium|enhanced|natural|neural/i.test(voice.name)) score += 20;
-  else if (/google/i.test(voice.name)) score += 10;
+  const description = describe(voice);
+  if (/premium/i.test(description)) score += 22;
+  else if (/enhanced|natural|neural/i.test(description)) score += 20;
+  else if (/google/i.test(description)) score += 10;
+  else if (!/super-compact/i.test(description)) score += 1;
   if (NOVELTY.test(voice.name)) score -= 50;
   return score;
 }
 
-/** The device's voices for the language being learned, best first. Empty until the browser has loaded them. */
-export function voices() {
-  if (!synth) return [];
-  const usable = synth
-    .getVoices()
-    .filter((voice) => voiceScore(voice) > -Infinity)
-    .sort((a, b) => voiceScore(b) - voiceScore(a));
+/** The voices that speak the language, best first, each listed once. */
+export function rankVoices(list, accent = LEARNING.speech) {
+  const score = (voice) => voiceScore(voice, accent);
+  const usable = list
+    // A choice is saved by its ID, so a second voice with the same ID could never be chosen.
+    .filter((voice, i) => list.findIndex((other) => other.voiceURI === voice.voiceURI) === i)
+    .filter((voice) => score(voice) > -Infinity)
+    .sort((a, b) => score(b) - score(a));
   // Leave the joke voices out unless they are all there is.
-  const serious = usable.filter((voice) => voiceScore(voice) >= 0);
+  const serious = usable.filter((voice) => score(voice) >= 0);
   return serious.length ? serious : usable;
 }
+
+/** What to call each voice in a menu. Voices with the same name get their quality or a number added. */
+export function voiceLabels(list) {
+  const plain = (voice) => `${voice.name} (${tagOf(voice)})`;
+  const seen = new Map();
+  return list.map((voice) => {
+    let { name } = voice;
+    if (list.filter((other) => plain(other) === plain(voice)).length > 1) {
+      const quality = /premium|enhanced/i.exec(voice.voiceURI)?.[0].toLowerCase();
+      if (quality) name += ` (${quality[0].toUpperCase()}${quality.slice(1)})`;
+    }
+    const key = `${name} (${tagOf(voice)})`;
+    const count = (seen.get(key) ?? 0) + 1;
+    seen.set(key, count);
+    return count > 1 ? `${name} ${count} (${tagOf(voice)})` : key;
+  });
+}
+
+/** The device's voices for the language being learned, best first. Empty until the browser has loaded them. */
+export const voices = () => (synth ? rankVoices(synth.getVoices()) : []);
 
 /** The voice in use: the one the user chose, otherwise the best available. */
 export function currentVoice() {
@@ -93,7 +122,7 @@ export function speak(text, onDone = () => {}) {
 
   const voice = currentVoice();
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = voice ? voice.lang.replace('_', '-') : LEARNING.speech;
+  utterance.lang = voice ? tagOf(voice) : LEARNING.speech;
   if (voice) utterance.voice = voice;
   utterance.rate = RATE;
 
