@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { buildQueue, cardFace, checkAnswer, gapSegments, tally } from '../js/deck.js';
-import { voiceScore } from '../js/speech.js';
+import { rankVoices, voiceLabels, voiceScore } from '../js/speech.js';
 import { AGAIN, EASY, GOOD, HARD, dayNumber, intervalDays, retrievability, review } from '../js/srs.js';
 
 const DAY = 20_000; // any day number
@@ -159,4 +159,37 @@ test('voiceScore prefers a good voice from France and rejects other languages', 
   assert.ok(score('Thomas', 'fr-FR') > score('Amélie (Enhanced)', 'fr-CA'));
   assert.ok(score('Amélie', 'fr-CA') > score('Grandpa (French (France))', 'fr-FR'));
   assert.ok(score('French', 'fr_FR') > score('French', 'fr_CA')); // Android spells it with "_"
+});
+
+const yuna = (voiceURI) => ({ name: 'Yuna', lang: 'ko-KR', voiceURI });
+const COMPACT = yuna('com.apple.voice.compact.ko-KR.Yuna');
+const SUPER_COMPACT = yuna('com.apple.voice.super-compact.ko-KR.Yuna');
+const ENHANCED = yuna('com.apple.voice.enhanced.ko-KR.Yuna');
+const PREMIUM = yuna('com.apple.voice.premium.ko-KR.Yuna');
+
+test('rankVoices lists a voice the browser reports twice only once', () => {
+  assert.deepEqual(rankVoices([COMPACT, { ...COMPACT }], 'ko-KR'), [COMPACT]);
+});
+
+test('rankVoices reads the quality from the ID when the names are the same', () => {
+  assert.deepEqual(rankVoices([SUPER_COMPACT, COMPACT, ENHANCED, PREMIUM], 'ko-KR'), [
+    PREMIUM,
+    ENHANCED,
+    COMPACT,
+    SUPER_COMPACT,
+  ]);
+});
+
+test('voiceLabels tells voices with the same name apart', () => {
+  assert.deepEqual(voiceLabels([ENHANCED, COMPACT]), ['Yuna (Enhanced) (ko-KR)', 'Yuna (ko-KR)']);
+  assert.deepEqual(voiceLabels([yuna('a'), yuna('b')]), ['Yuna (ko-KR)', 'Yuna 2 (ko-KR)']);
+});
+
+test('voiceLabels leaves names that are already distinct alone', () => {
+  const voices = [
+    { name: 'Audrey (Premium)', lang: 'fr-FR', voiceURI: 'com.apple.voice.premium.fr-FR.Audrey' },
+    { name: 'French', lang: 'fr_FR', voiceURI: 'a' },
+    { name: 'French', lang: 'fr_CA', voiceURI: 'b' },
+  ];
+  assert.deepEqual(voiceLabels(voices), ['Audrey (Premium) (fr-FR)', 'French (fr-FR)', 'French (fr-CA)']);
 });
