@@ -110,6 +110,18 @@ export async function fetchRecentTracks() {
   return [...tracks.values()];
 }
 
+/**
+ * Where a song opens in Spotify. On a phone this opens the Spotify app.
+ * Songs found by search come from a lyrics site, so they have no Spotify
+ * address of their own: their link searches Spotify for them.
+ * @param {{ id: string, title: string, artist: string, manual?: boolean }} track
+ */
+export function songLink({ id, title, artist, manual }) {
+  return manual
+    ? `https://open.spotify.com/search/${encodeURIComponent(`${title} ${artist}`)}`
+    : `https://open.spotify.com/track/${id}`;
+}
+
 async function apiGet(path, retried = false) {
   const token = await accessToken();
   const response = await fetch(API + path, { headers: { Authorization: `Bearer ${token}` } });

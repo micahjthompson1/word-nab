@@ -6,7 +6,8 @@ wordNab lists your recently played songs, finds their lyrics, and pulls out the
 common words. For each word it shows the meaning, the lyric line it was sung
 in, and (on request) that line translated. You can hear each word and each
 lyric line spoken, and practise the words with flashcards. Your word list is
-saved in the browser and can be downloaded as a CSV.
+saved in the browser and can be downloaded as a CSV. Each song has a link that
+opens it in Spotify; a song added with the search box opens a Spotify search.
 
 ## Two versions
 
